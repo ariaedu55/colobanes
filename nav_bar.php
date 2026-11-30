@@ -292,6 +292,7 @@ shop_mobile_dock_prepare_vars(['nav_compte_href' => $nav_compte_href ?? '/choix-
     <link rel="stylesheet" href="/css/variables.css<?php echo $asset_version ? '?v=' . $asset_version : ''; ?>">
 <?php endif; ?>
     <link rel="stylesheet" href="/css/nabare.css<?php echo $asset_version ? '?v=' . $asset_version : ''; ?>">
+    <link rel="stylesheet" href="/css/s1-cta.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/s1-cta.css'); ?>">
 <link rel="stylesheet" href="/css/site-contact.css<?php echo $asset_version ? '?v=' . $asset_version : ''; ?>">
 <?php if (!empty($nav_contact_show_social)): ?>
     <link rel="stylesheet" href="/css/site-social-links.css<?php echo $asset_version ? '?v=' . $asset_version : ''; ?>">
@@ -2160,10 +2161,32 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
         </button>
     </div>
     <?php if (isset($section1_mp_page_title) && trim((string) $section1_mp_page_title) !== ''): ?>
+    <?php
+    /* Vendeur connecté : accès à sa boutique ; sinon invitation à en ouvrir une */
+    $s1_est_vendeur = isset($_SESSION['admin_id']) && (string) ($_SESSION['admin_role'] ?? '') === 'vendeur';
+    $s1_cta_href = $s1_est_vendeur ? '/admin/dashboard.php' : '/admin/inscription-vendeur.php';
+    /* Réglable par le super admin (Paramètres → Bannière « Vendez ») */
+    require_once __DIR__ . '/includes/site_parametres.php';
+    $s1_vendre = vendre_banniere_config();
+    ?>
     <div class="section1-center section1-center--mp-title">
-        <h1 class="section1-page-title">
-            <?php echo htmlspecialchars(trim((string) $section1_mp_page_title), ENT_QUOTES, 'UTF-8'); ?>
-        </h1>
+        <div class="s1-hero">
+            <h1 class="section1-page-title s1-hero__title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+                <span class="s1-hero__brand"><?php echo htmlspecialchars(trim((string) $section1_mp_page_title), ENT_QUOTES, 'UTF-8'); ?></span>
+                <span class="s1-hero__tag">Global Marketplace</span>
+            </h1>
+            <?php if ($s1_vendre['bouton_haut_actif']): ?>
+            <a class="s1-cta<?php echo $s1_est_vendeur ? ' s1-cta--vendeur' : ''; ?>" href="<?php echo htmlspecialchars($s1_cta_href, ENT_QUOTES, 'UTF-8'); ?>">
+                <span class="s1-cta__icon" aria-hidden="true"><i class="fa-solid fa-store"></i></span>
+                <span class="s1-cta__text">
+                    <span class="s1-cta__eyebrow"><?php echo $s1_est_vendeur ? 'Espace vendeur' : 'Vous êtes vendeur ?'; ?></span>
+                    <span class="s1-cta__label"><?php echo $s1_est_vendeur ? 'Ma boutique' : htmlspecialchars($s1_vendre['bouton_haut'], ENT_QUOTES, 'UTF-8'); ?></span>
+                </span>
+                <?php if (!$s1_est_vendeur): ?><span class="s1-cta__badge">Gratuit</span><?php endif; ?>
+                <i class="fa-solid fa-arrow-right s1-cta__arrow" aria-hidden="true"></i>
+            </a>
+            <?php endif; ?>
+        </div>
     </div>
     <?php endif; ?>
     <div class="section1-right">

@@ -68,10 +68,19 @@ $seo_json_ld_blocks = [
         $hero_pre_img = trim(str_replace('\\', '/', (string) ($hero_affiches[0]['image'] ?? '')));
         $hero_pre_rel = str_contains($hero_pre_img, '/') ? $hero_pre_img : 'marketplace_hero/' . $hero_pre_img;
         $hero_pre_md = upload_image_url($hero_pre_rel, 'md');
+        $hero_pre_lg = upload_image_url($hero_pre_rel, 'lg');
         $hero_pre_full = upload_image_url($hero_pre_rel, 'original');
-        $hero_pre_attr = 'href="' . htmlspecialchars($hero_pre_md, ENT_QUOTES, 'UTF-8') . '"';
+        $hero_pre_href = $hero_pre_lg !== '' && $hero_pre_lg !== $hero_pre_full ? $hero_pre_lg : $hero_pre_md;
+        $hero_pre_attr = 'href="' . htmlspecialchars($hero_pre_href, ENT_QUOTES, 'UTF-8') . '"';
+        $hero_pre_set = [$hero_pre_md . ' 800w'];
+        if ($hero_pre_lg !== $hero_pre_md && $hero_pre_lg !== $hero_pre_full) {
+            $hero_pre_set[] = $hero_pre_lg . ' 1400w';
+        }
         if ($hero_pre_full !== $hero_pre_md) {
-            $hero_pre_attr .= ' imagesrcset="' . htmlspecialchars($hero_pre_md . ' 800w, ' . $hero_pre_full . ' 1920w', ENT_QUOTES, 'UTF-8')
+            $hero_pre_set[] = $hero_pre_full . ' 1920w';
+        }
+        if (count($hero_pre_set) > 1) {
+            $hero_pre_attr .= ' imagesrcset="' . htmlspecialchars(implode(', ', $hero_pre_set), ENT_QUOTES, 'UTF-8')
                 . '" imagesizes="(max-width: 1360px) 100vw, 1320px"';
         }
         echo '    <link rel="preload" as="image" ' . $hero_pre_attr . ' fetchpriority="high">' . "\n";
@@ -111,7 +120,7 @@ $seo_json_ld_blocks = [
 <body>
 
     <?php
-    $section1_mp_page_title = SITE_BRAND_NAME . ' — Marketplace Sénégal';
+    $section1_mp_page_title = SITE_BRAND_NAME;
     $nav_head_styles_loaded = true;
     include 'nav_bar.php';
     unset($section1_mp_page_title, $nav_head_styles_loaded);
@@ -381,9 +390,10 @@ $seo_json_ld_blocks = [
                             $hero_rel = str_contains($hero_img, '/') ? $hero_img : 'marketplace_hero/' . $hero_img;
                             $hero_alt = htmlspecialchars((string) ($ha['alt_text'] ?? ''), ENT_QUOTES, 'UTF-8');
                             $hero_md = upload_image_url($hero_rel, 'md');
+                            $hero_lg = upload_image_url($hero_rel, 'lg');
                             $hero_full = upload_image_url($hero_rel, 'original');
                             $hero_src = htmlspecialchars($hero_md, ENT_QUOTES, 'UTF-8');
-                            // Variante « md » sur mobile, original sur grand écran / Retina — largeurs réelles des fichiers
+                            // Variante « md » sur mobile, « lg » (1400 px) sur desktop, original seulement pour le Retina.
                             $hero_w = static function (string $url): int {
                                 $path = parse_url($url, PHP_URL_PATH) ?: '';
                                 $pos = strpos($path, '/upload/');
@@ -392,6 +402,8 @@ $seo_json_ld_blocks = [
                                 return $size ? (int) $size[0] : 0;
                             };
                             $hero_md_w = $hero_w($hero_md);
+                            $hero_lg_w = $hero_w($hero_lg);
+                            $hero_full_w = $hero_w($hero_full);
                             // Dimensions réelles : sur téléphone le cadre prend la proportion de l'affiche
                             $hero_md_file = (static function (string $url): string {
                                 $path = parse_url($url, PHP_URL_PATH) ?: '';
@@ -399,13 +411,14 @@ $seo_json_ld_blocks = [
                                 return $pos === false ? '' : __DIR__ . substr($path, $pos);
                             })($hero_md);
                             $hero_md_size = $hero_md_file !== '' && is_file($hero_md_file) ? @getimagesize($hero_md_file) : false;
-                            $hero_full_w = $hero_w($hero_full);
-                            $hero_srcset = ($hero_full !== $hero_md && $hero_md_w > 0 && $hero_full_w > $hero_md_w)
-                                ? htmlspecialchars($hero_md . ' ' . $hero_md_w . 'w, ' . $hero_full . ' ' . $hero_full_w . 'w', ENT_QUOTES, 'UTF-8')
-                                : '';
+                            $hero_set = [];
+                            if ($hero_md_w > 0) { $hero_set[] = $hero_md . ' ' . $hero_md_w . 'w'; }
+                            if ($hero_lg !== $hero_md && $hero_lg !== $hero_full && $hero_lg_w > 0) { $hero_set[] = $hero_lg . ' ' . $hero_lg_w . 'w'; }
+                            if ($hero_full !== $hero_md && $hero_full_w > 0) { $hero_set[] = $hero_full . ' ' . $hero_full_w . 'w'; }
+                            $hero_srcset = count($hero_set) > 1 ? htmlspecialchars(implode(', ', $hero_set), ENT_QUOTES, 'UTF-8') : '';
                             ?>
-                            <div class="slider-item"<?php echo $hero_index === 0 ? ' style="--hero-bg: url(\'' . $hero_src . '\');"' : ' data-hero-bg="' . $hero_src . '"'; ?>>
-                                <?php /* 1re affiche : chargée tout de suite ; les suivantes après l'affichage de la page (ne freinent pas la 1re) */
+                            <div class="slider-item" data-hero-index="<?php echo (int) $hero_index; ?>"<?php echo $hero_index === 0 ? ' style="--hero-bg: url(\'' . $hero_src . '\');"' : ' data-hero-bg="' . $hero_src . '"'; ?>>
+                                <?php /* 1re affiche : chargée tout de suite ; les suivantes à la demande (carrousel), pas toutes au chargement */
                                 $hero_pfx = $hero_index === 0 ? '' : 'data-'; ?>
                                 <img <?php echo $hero_pfx; ?>src="<?php echo $hero_src; ?>" alt="<?php echo $hero_alt; ?>"
                                     <?php if ($hero_md_size): ?>width="<?php echo (int) $hero_md_size[0]; ?>" height="<?php echo (int) $hero_md_size[1]; ?>"<?php endif; ?>
@@ -415,20 +428,42 @@ $seo_json_ld_blocks = [
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <style>
+                /* Jamais d'icône « image cassée » ni de texte alt : une affiche pas encore chargée reste invisible (le fond flouté --hero-bg prend le relais). */
+                .mp-hero .slider-item img:not([src]) { visibility: hidden; }
+                </style>
                 <script>
-                /* Affiches 2, 3… : chargées une fois la page affichée (y compris les copies créées par le carrousel) */
+                /* 1re affiche tout de suite ; la 2e peu après ; toutes les autres en arrière-plan bien avant le 1er défilement (7 s). */
                 (function () {
-                    function charger() {
-                        document.querySelectorAll('.mp-hero img[data-src]').forEach(function (img) {
-                            if (img.dataset.srcset) { img.srcset = img.dataset.srcset; img.removeAttribute('data-srcset'); }
-                            img.src = img.dataset.src; img.removeAttribute('data-src');
-                        });
-                        document.querySelectorAll('.mp-hero [data-hero-bg]').forEach(function (el) {
-                            el.style.setProperty('--hero-bg', "url('" + el.getAttribute('data-hero-bg') + "')");
-                            el.removeAttribute('data-hero-bg');
+                    function chargerIndex(index) {
+                        document.querySelectorAll('.mp-hero .slider-item[data-hero-index="' + index + '"]').forEach(function (el) {
+                            el.querySelectorAll('img[data-src]').forEach(function (img) {
+                                if (img.dataset.srcset) { img.srcset = img.dataset.srcset; img.removeAttribute('data-srcset'); }
+                                img.src = img.dataset.src; img.removeAttribute('data-src');
+                            });
+                            if (el.hasAttribute('data-hero-bg')) {
+                                el.style.setProperty('--hero-bg', "url('" + el.getAttribute('data-hero-bg') + "')");
+                                el.removeAttribute('data-hero-bg');
+                            }
                         });
                     }
-                    function plusTard() { setTimeout(charger, 200); setTimeout(charger, 2000); }
+                    function chargerTout() {
+                        var vus = {};
+                        document.querySelectorAll('.mp-hero .slider-item[data-hero-index]').forEach(function (el) {
+                            var i = el.getAttribute('data-hero-index');
+                            if (!vus[i]) { vus[i] = 1; chargerIndex(i); }
+                        });
+                    }
+                    window.mpHeroChargerIndex = chargerIndex;
+                    window.mpHeroChargerTout = chargerTout;
+                    function plusTard() {
+                        chargerIndex(0);
+                        setTimeout(function () { chargerIndex(1); }, 1500);
+                        /* Le reste en arrière-plan (navigateur au repos), au plus tard à 3,5 s. */
+                        setTimeout(function () {
+                            if ('requestIdleCallback' in window) { requestIdleCallback(chargerTout, { timeout: 1000 }); } else { chargerTout(); }
+                        }, 2500);
+                    }
                     if (document.readyState === 'complete') { plusTard(); } else { window.addEventListener('load', plusTard); }
                 })();
                 </script>
@@ -503,6 +538,24 @@ $seo_json_ld_blocks = [
                     </div>
                 </div>
             </section>
+        <?php endif; ?>
+
+        <?php
+        /* Téléphone et tablette : la barre « Créer ma boutique » du haut est masquée, on la propose ici.
+           Réglable par le super admin (Paramètres → Bannière « Vendez ») ; désactivée, rien n'est affiché. */
+        require_once __DIR__ . '/includes/site_parametres.php';
+        $mp_vendre = vendre_banniere_config();
+        $mp_vendre_vendeur = isset($_SESSION['admin_id']) && (string) ($_SESSION['admin_role'] ?? '') === 'vendeur';
+        ?>
+        <?php if ($mp_vendre['carte_active']): ?>
+        <a class="mp-vendre" href="<?php echo $mp_vendre_vendeur ? '/admin/dashboard.php' : '/admin/inscription-vendeur.php'; ?>">
+            <span class="mp-vendre__icon" aria-hidden="true"><i class="fa-solid fa-store"></i></span>
+            <span class="mp-vendre__txt">
+                <strong><?php echo $mp_vendre_vendeur ? 'Gérer ma boutique' : htmlspecialchars($mp_vendre['titre'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                <small><?php echo $mp_vendre_vendeur ? 'Produits, commandes et messages' : htmlspecialchars($mp_vendre['texte'], ENT_QUOTES, 'UTF-8'); ?></small>
+            </span>
+            <span class="mp-vendre__go"><?php echo $mp_vendre_vendeur ? 'Ouvrir' : htmlspecialchars($mp_vendre['bouton'], ENT_QUOTES, 'UTF-8'); ?> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
         <?php endif; ?>
 
         <div class="mp-shell">
@@ -1097,15 +1150,25 @@ $seo_json_ld_blocks = [
                         /* 7 s par affiche (le temps de lire), fondu doux d'1 s */
                         autoplayTimeout: 7000,
                         autoplayHoverPause: true,
-                        autoplaySpeed: 1000,
-                        smartSpeed: 1000,
-                        /* Seule l'affiche sortante s'efface (la suivante est déjà affichée dessous) : jamais de blanc */
-                        animateOut: 'fadeOut',
+                        autoplaySpeed: 700,
+                        smartSpeed: 700,
+                        /* Glissement horizontal (transform) : pas de changement de largeur/position
+                           des éléments, donc pas de CLS contrairement au fondu avec position:absolute. */
                         stagePadding: 0,
                         autoHeight: mpHeroFluid,
                         navText: ['<i class="fa-solid fa-chevron-left"></i>',
                             '<i class="fa-solid fa-chevron-right"></i>'
                         ]
+                    });
+
+                    $mpHeroSlider.on('changed.owl.carousel', function (e) {
+                        if (!window.mpHeroChargerIndex || mpHeroSlideCount <= 0) { return; }
+                        /* Avec loop, Owl ajoute des copies avant les vraies affiches : on lit le vrai numéro sur l'élément affiché. */
+                        var $item = $(e.target).find('.owl-item').eq(e.item.index).find('.slider-item');
+                        var idx = parseInt($item.attr('data-hero-index'), 10);
+                        if (isNaN(idx)) { if (window.mpHeroChargerTout) { window.mpHeroChargerTout(); } return; }
+                        window.mpHeroChargerIndex(idx);
+                        window.mpHeroChargerIndex((idx + 1) % mpHeroSlideCount);
                     });
 
                     var refreshMpHeroSlider = function () {
