@@ -174,24 +174,37 @@ body.boutique-vitrine section.section1 {
   }
 }
 
-/* ================= En-tête de boutique ================= */
+/* ================= En-tête de boutique =================
+   Bannière (photo du vendeur ou couleur unie de la boutique) + carte d'identité flottante.
+   La barre du haut (.bv-topbar) ne change pas. */
 .bv-header {
   position: relative;
-  max-width: var(--shop-max);
-  margin: 12px auto 0;
+  width: 100%;
+  min-width: 0;
+  max-width: min(var(--shop-max), 100%);
+  margin: 16px auto 0;
   padding: 0 16px;
   box-sizing: border-box;
 }
 
 .bv-cover {
-  height: 168px;
-  border-radius: var(--shop-radius) var(--shop-radius) 0 0;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--shop-accent) 55%, transparent) 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, #fff 14%, transparent) 0%, transparent 60%),
-    linear-gradient(120deg, var(--shop-primary-dark) 0%, var(--shop-primary) 60%, color-mix(in srgb, var(--shop-primary) 70%, var(--shop-accent)) 100%);
   position: relative;
+  height: 264px;
+  border-radius: 28px;
   overflow: hidden;
+  isolation: isolate;
+  background: var(--shop-primary);
+}
+
+/* Trame de points blancs (couleur unie, sans dégradé) */
+.bv-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1.1px, transparent 1.2px);
+  background-size: 16px 16px;
+  pointer-events: none;
 }
 
 .bv-cover__img {
@@ -200,73 +213,89 @@ body.boutique-vitrine section.section1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.02);
 }
 
-.bv-cover--photo {
-  background: #e9eef5;
+.bv-header--photo .bv-cover {
+  background: #dfe6ef;
 }
 
-.bv-cover--photo::after {
-  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.22));
-  background-size: auto;
-  mask-image: none;
-  -webkit-mask-image: none;
+.bv-header--photo .bv-cover::before {
+  display: none;
 }
 
-/* Motif discret (points) pour donner de la matière à la bannière */
-.bv-cover::after {
-  content: '';
+/* Nom de la boutique en grand, couleur d'accent éclaircie (orange pâle par défaut) */
+.bv-cover__mark {
   position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.3px);
-  background-size: 18px 18px;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  z-index: 1;
+  right: 0.12em;
+  top: -0.14em;
+  max-width: 100%;
+  font-family: var(--font-titres);
+  font-size: clamp(88px, 13vw, 176px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--shop-accent) 35%, #fff);
+  user-select: none;
 }
 
+/* Carte d'identité */
 .bv-identity {
   position: relative;
+  z-index: 3;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 18px;
-  padding: 0 24px 20px;
-  background: #fff;
-  border: 1px solid var(--shop-line);
-  border-top: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 24px;
+  margin: -72px 24px 0;
+  padding: 20px 24px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 48px -12px rgba(15, 23, 42, 0.22);
 }
 
 .bv-identity__logo {
-  width: 104px;
-  height: 104px;
-  margin-top: -52px;
-  border-radius: 24px;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin-top: -56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 30px;
+  background: var(--shop-primary);
+  box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--shop-primary) 60%, transparent);
+}
+
+.bv-identity__logo img,
+.bv-identity__logo span {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 26px;
   background: #fff;
-  border: 4px solid #fff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
 }
 
 .bv-identity__logo img {
-  width: 100%;
-  height: 100%;
+  display: block;
   object-fit: contain;
-  padding: 6px;
-  box-sizing: border-box;
+  padding: 8px;
 }
 
 .bv-identity__logo span {
+  display: grid;
+  place-items: center;
   font-family: var(--font-titres);
-  font-size: 40px;
-  font-weight: 700;
+  font-size: 44px;
+  font-weight: 800;
   color: var(--shop-primary);
 }
 
 .bv-identity__main {
   min-width: 0;
-  padding-top: 14px;
 }
 
 .bv-identity__name {
@@ -275,43 +304,95 @@ body.boutique-vitrine section.section1 {
   gap: 8px;
   margin: 0;
   font-family: var(--font-titres);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--shop-ink);
   overflow-wrap: anywhere;
 }
 
 .bv-identity__cert {
   color: var(--shop-primary);
-  font-size: 20px;
+  font-size: 22px;
 }
 
-.bv-identity__meta {
+.bv-identity__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 6px 0 0;
+  gap: 6px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
-  color: var(--shop-ink-soft);
 }
 
-.bv-identity__meta li {
+.bv-identity__chips li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 11px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #f2f4f8;
+  color: var(--shop-ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.bv-identity__meta i {
-  color: var(--shop-muted);
+.bv-identity__chips li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.bv-identity__meta strong {
+.bv-identity__chips li i {
+  font-size: 11px;
+  color: var(--shop-primary);
+}
+
+.bv-identity__chips li.is-cert {
+  background: var(--shop-primary-tint);
+  color: var(--shop-primary-dark);
+}
+
+/* Chiffres clés */
+.bv-identity__stats {
+  display: flex;
+  margin: 0;
+  padding: 0 4px;
+}
+
+.bv-identity__stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 78px;
+  padding: 0 16px;
+}
+
+.bv-identity__stats > div + div {
+  border-left: 1px solid var(--shop-line);
+}
+
+.bv-identity__stats dd {
+  margin: 0;
+  font-family: var(--font-titres);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--shop-ink);
-  font-weight: 700;
+}
+
+.bv-identity__stats dt {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--shop-muted);
 }
 
 .bv-identity__actions {
@@ -329,17 +410,18 @@ body.boutique-vitrine section.section1 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 18px;
+  height: 46px;
+  padding: 0 20px;
+  box-sizing: border-box;
   border-radius: 999px;
   border: 1.5px solid transparent;
   font-family: inherit;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .bv-btn:active {
@@ -349,51 +431,71 @@ body.boutique-vitrine section.section1 {
 .bv-btn--primary {
   background: var(--shop-primary);
   color: #fff;
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--shop-primary) 80%, transparent);
 }
 
 .bv-btn--primary:hover {
   background: var(--shop-primary-dark);
   color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--shop-primary) 90%, transparent);
 }
 
-.bv-btn--ghost {
-  background: #fff;
-  border-color: var(--shop-line);
-  color: var(--shop-ink);
-}
-
-.bv-btn--ghost:hover {
-  border-color: var(--shop-primary);
-  color: var(--shop-primary);
-}
-
+.bv-btn--ghost,
 .bv-btn--icon {
-  width: 44px;
-  padding: 0;
   background: #fff;
   border-color: var(--shop-line);
   color: var(--shop-ink);
 }
 
+.bv-btn--ghost:hover,
 .bv-btn--icon:hover {
   border-color: var(--shop-primary);
   color: var(--shop-primary);
 }
 
-/* Onglets + recherche (collants sous l'en-tête du site) */
-/* Pas « sticky » : l'en-tête du site l'est déjà sur certaines pages et recouvrirait les onglets */
+.bv-btn--icon {
+  width: 46px;
+  padding: 0;
+}
+
+.bv-header .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ================= Navigation de la boutique =================
+   Hors de l'en-tête pour rester collée sous la barre du haut pendant le défilement. */
 .bv-toolbar {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 60px;
+  z-index: 900;
+  width: 100%;
+  max-width: min(var(--shop-max), 100%);
+  margin: 16px auto 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.bv-toolbar__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 0 24px;
-  background: #fff;
+  padding: 7px 7px 7px 7px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(1.6) blur(14px);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
   border: 1px solid var(--shop-line);
-  border-top: 1px solid var(--shop-line);
-  border-radius: 0 0 var(--shop-radius) var(--shop-radius);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px -16px rgba(15, 23, 42, 0.35);
 }
 
 .bv-tabs {
@@ -411,57 +513,50 @@ body.boutique-vitrine section.section1 {
 }
 
 .bv-tabs__item {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  height: 54px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
   color: var(--shop-ink-soft);
   font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .bv-tabs__item i {
   font-size: 13px;
   color: var(--shop-muted);
+  transition: color 0.2s ease;
 }
 
 .bv-tabs__item:hover {
+  background: #f1f4f8;
   color: var(--shop-ink);
 }
 
 .bv-tabs__item.is-active {
-  color: var(--shop-primary);
+  background: var(--shop-ink);
+  color: #fff;
 }
 
 .bv-tabs__item.is-active i {
-  color: var(--shop-primary);
-}
-
-.bv-tabs__item.is-active::after {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--shop-primary);
+  color: var(--shop-accent);
 }
 
 .bv-search {
   position: relative;
-  flex: 0 1 320px;
+  flex: 0 1 340px;
   margin: 0;
 }
 
 .bv-search i {
   position: absolute;
-  left: 14px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--shop-muted);
@@ -471,27 +566,29 @@ body.boutique-vitrine section.section1 {
 
 .bv-search input {
   width: 100%;
-  height: 40px;
+  height: 42px;
   box-sizing: border-box;
-  padding: 0 14px 0 38px;
-  border: 1px solid transparent;
+  padding: 0 16px 0 42px;
+  border: 1.5px solid transparent;
   border-radius: 999px;
   background: #f1f4f8;
   color: var(--shop-ink);
   font-family: inherit;
   font-size: 14px;
   outline: none;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .bv-search input:focus {
   background: #fff;
   border-color: var(--shop-primary);
+  box-shadow: 0 0 0 4px var(--shop-primary-tint);
 }
 
 /* ================= Sections de la vitrine ================= */
 body.boutique-vitrine .mp-hero {
   max-width: var(--shop-max);
-  margin: 20px auto 0;
+  margin: 24px auto 0;
   padding: 0 16px;
   background: transparent;
   box-sizing: border-box;
@@ -504,50 +601,79 @@ body.boutique-vitrine .section4,
 body.boutique-vitrine .galerie-creations,
 body.boutique-vitrine .logos-section {
   max-width: var(--shop-max);
-  margin: 28px auto 0;
+  margin: 40px auto 0;
   padding: 0 16px;
   box-sizing: border-box;
   background: transparent;
 }
 
-/* Titres de section : sobres, alignés à gauche (plus de majuscules encadrées de traits) */
-body.boutique-vitrine .produit_vedete h1,
-body.boutique-vitrine .section00 h1,
-body.boutique-vitrine .boutique-top-categories__title,
-body.boutique-vitrine .galerie-titre {
-  margin: 0 0 16px;
-  padding: 0;
-  font-family: var(--font-titres);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  text-align: left;
-  color: var(--shop-ink);
-}
-
-body.boutique-vitrine .produit_vedete h1::before,
-body.boutique-vitrine .produit_vedete h1::after,
-body.boutique-vitrine .section00 h1::before,
-body.boutique-vitrine .section00 h1::after {
-  display: none !important;
-  content: none !important;
-}
-
+/* Titres de section : gros, serrés, avec une pastille aux couleurs de la boutique */
 body.boutique-vitrine .box1 {
   width: 100%;
   max-width: none;
   box-sizing: border-box;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   padding: 0;
 }
 
 body.boutique-vitrine .box1 > span {
   display: none;
+}
+
+body.boutique-vitrine .produit_vedete h1,
+body.boutique-vitrine .section00 h1,
+body.boutique-vitrine .produit_vedete h2,
+body.boutique-vitrine .section00 h2,
+body.boutique-vitrine .box1 h2,
+body.boutique-vitrine .produits-page-header h2,
+body.boutique-vitrine .page-header h2,
+body.boutique-vitrine .contact-header h2,
+body.boutique-vitrine .boutique-top-categories__title,
+body.boutique-vitrine .galerie-titre {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-titres);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  text-align: left;
+  color: var(--shop-ink);
+}
+
+body.boutique-vitrine .box1 h2,
+body.boutique-vitrine .produits-page-header h2,
+body.boutique-vitrine .page-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+body.boutique-vitrine .box1 h2::before,
+body.boutique-vitrine .produits-page-header h2::before,
+body.boutique-vitrine .page-header h2::before {
+  content: '' !important;
+  display: block !important;
+  flex: none;
+  width: 10px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--shop-accent);
+}
+
+body.boutique-vitrine .produit_vedete h1::before,
+body.boutique-vitrine .produit_vedete h1::after,
+body.boutique-vitrine .section00 h1::before,
+body.boutique-vitrine .section00 h1::after,
+body.boutique-vitrine .produit_vedete h2::after,
+body.boutique-vitrine .section00 h2::after {
+  display: none !important;
+  content: none !important;
 }
 
 body.boutique-vitrine .box1 h1 {
@@ -557,41 +683,41 @@ body.boutique-vitrine .box1 h1 {
 .bv-section-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  color: var(--shop-primary);
-  font-size: 14px;
-  font-weight: 600;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--shop-primary-tint);
+  color: var(--shop-primary-dark);
+  font-size: 13.5px;
+  font-weight: 700;
   text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .bv-section-link i {
-  font-size: 12px;
+  font-size: 11px;
+  transition: transform 0.2s ease;
 }
 
 .bv-section-link:hover {
-  text-decoration: underline;
+  background: var(--shop-primary);
+  color: #fff;
+  text-decoration: none;
 }
 
-.bv-header .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.bv-section-link:hover i {
+  transform: translateX(3px);
 }
 
-/* Bandeaux de titre des pages internes (Produits, Nouveautés, Promos, Contact) :
-   l'identité est déjà dans l'en-tête de boutique, on garde un titre sobre */
+/* Bandeaux de titre des pages internes (Produits, Nouveautés, Promos, Contact) */
 body.boutique-vitrine .produits-page-header,
 body.boutique-vitrine .page-header,
 body.boutique-vitrine .contact-header {
+  width: 100%;
   max-width: var(--shop-max);
-  margin: 24px auto 0;
+  margin: 32px auto 0;
   padding: 0 16px;
   box-sizing: border-box;
   background: none !important;
@@ -604,22 +730,26 @@ body.boutique-vitrine .page-header h1,
 body.boutique-vitrine .contact-header h1 {
   margin: 0;
   font-family: var(--font-titres);
-  font-size: 22px !important;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 26px !important;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   color: var(--shop-ink) !important;
 }
 
 body.boutique-vitrine .produits-page-header h1 i,
 body.boutique-vitrine .page-header h1 i,
-body.boutique-vitrine .contact-header h1 i {
+body.boutique-vitrine .contact-header h1 i,
+body.boutique-vitrine .produits-page-header h2 i,
+body.boutique-vitrine .page-header h2 i,
+body.boutique-vitrine .contact-header h2 i {
   display: none;
 }
 
 body.boutique-vitrine .produits-page-header p,
 body.boutique-vitrine .page-header p,
 body.boutique-vitrine .contact-header p {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 14px !important;
   color: var(--shop-muted) !important;
   opacity: 1;
@@ -630,7 +760,229 @@ body.boutique-vitrine .contact-page {
   padding-top: 0;
 }
 
-/* Prix et boutons des cartes produits aux couleurs de la boutique */
+/* Pages Produits / Nouveautés / Promos / Catégorie : le body est en flex, un bloc centré par
+   « margin: auto » se réduirait à la largeur de son contenu (une seule carte) : pleine largeur forcée. */
+body.boutique-vitrine .produits-container-wrapper {
+  width: 100%;
+  max-width: var(--shop-max);
+  margin: 0 auto;
+  padding: 0 0 64px;
+  box-sizing: border-box;
+}
+
+body.boutique-vitrine .produits-container-wrapper .section00 {
+  width: 100%;
+}
+
+body.boutique-vitrine .produit_vedetes,
+body.boutique-vitrine .carousel-produits-outer {
+  width: 100%;
+  align-items: stretch;
+}
+
+body.boutique-vitrine .mp-grid {
+  width: 100%;
+}
+
+/* ================= Cartes produits =================
+   Photo arrondie dans la carte, bouton panier rond posé sur la photo, prix en gras. */
+body.boutique-vitrine .mp-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px;
+  padding: 0;
+}
+
+body.boutique-vitrine .mp-grid > .mp-card {
+  flex: none;
+  width: auto;
+  max-width: none;
+}
+
+body.boutique-vitrine .mp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  background: #fff;
+  border: 1px solid var(--shop-line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: transform 0.3s cubic-bezier(.2, .7, .2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+body.boutique-vitrine .mp-card:hover {
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--shop-primary) 22%, var(--shop-line));
+  box-shadow: 0 22px 40px -22px color-mix(in srgb, var(--shop-primary) 55%, rgba(15, 23, 42, 0.5));
+}
+
+body.boutique-vitrine .mp-card-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+body.boutique-vitrine .mp-card-img {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin: 8px 8px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f3f5f8;
+}
+
+body.boutique-vitrine .mp-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(.2, .7, .2, 1);
+}
+
+body.boutique-vitrine .mp-card:hover .mp-card-img img {
+  transform: scale(1.06);
+}
+
+body.boutique-vitrine .mp-card-badge {
+  top: 10px;
+  left: 10px;
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+}
+
+body.boutique-vitrine .mp-card-badge--nouveau {
+  background: var(--shop-accent);
+  color: #fff;
+}
+
+body.boutique-vitrine .mp-card-badge + .mp-card-badge--gros {
+  top: 42px;
+}
+
+/* Pages catalogue : badge de réduction en petite pastille dans la ligne de prix */
+body.boutique-vitrine .mp-card-badge--inline {
+  position: static;
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+/* Bouton partager : pastille de verre en haut à droite de la photo */
+body.boutique-vitrine .mp-card > .pshare {
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+}
+
+body.boutique-vitrine .mp-card > .pshare .pshare__toggle {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.3);
+}
+
+body.boutique-vitrine .mp-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+  padding: 12px 16px 16px;
+}
+
+body.boutique-vitrine .mp-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7em;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--shop-ink);
+}
+
+body.boutique-vitrine .mp-card-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: auto;
+  padding-right: 4px;
+}
+
+body.boutique-vitrine .mp-card-price {
+  font-family: var(--font-titres);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--shop-ink);
+}
+
+body.boutique-vitrine .mp-card-price-old {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--shop-muted);
+  text-decoration: line-through;
+}
+
+/* Bouton panier rond, posé en bas à droite de la photo (8px de marge + photo carrée) */
+body.boutique-vitrine .mp-card-cart {
+  position: absolute;
+  z-index: 3;
+  top: calc(100cqw - 64px);
+  right: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+body.boutique-vitrine .mp-card-cart form {
+  margin: 0;
+}
+
+body.boutique-vitrine .mp-card-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--shop-accent);
+  color: #fff;
+  font-size: 0;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--shop-accent) 85%, transparent);
+  transition: transform 0.25s cubic-bezier(.2, .7, .2, 1), background 0.2s ease;
+}
+
+body.boutique-vitrine .mp-card-btn i {
+  margin: 0;
+  font-size: 17px;
+}
+
+body.boutique-vitrine .mp-card-btn:hover {
+  background: var(--shop-ink);
+  transform: scale(1.08);
+}
+
+body.boutique-vitrine .mp-card-btn:active {
+  transform: scale(0.94);
+}
+
+/* Prix et boutons des anciennes cartes aux couleurs de la boutique */
 body.boutique-vitrine .prix-promo,
 body.boutique-vitrine .mp-new-price,
 body.boutique-vitrine .produit-content .prix {
@@ -649,17 +1001,37 @@ body.boutique-vitrine .mp-card-cart-btn:hover {
   color: #fff;
 }
 
-/* Bloc « Bienvenue chez … » */
+/* Bloc « Bienvenue chez … » : bandeau éditorial */
 body.boutique-vitrine .section4 > * {
-  border-radius: var(--shop-radius);
+  border-radius: 28px;
   overflow: hidden;
+}
+
+body.boutique-vitrine .section4 .slider {
+  position: relative;
+  isolation: isolate;
+}
+
+body.boutique-vitrine .section4 .slider::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--shop-primary-dark) 62%, transparent);
 }
 
 /* ================= Tablette ================= */
 @media (max-width: 1024px) {
+  .bv-header {
+    margin-top: 12px;
+  }
+
+  .bv-toolbar {
+    top: 0;
+  }
+
   .bv-identity {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .bv-identity__actions {
@@ -667,7 +1039,7 @@ body.boutique-vitrine .section4 > * {
   }
 
   .bv-search {
-    flex-basis: 240px;
+    flex-basis: 260px;
   }
 }
 
@@ -679,50 +1051,71 @@ body.boutique-vitrine .section4 > * {
   }
 
   .bv-cover {
-    height: 120px;
+    height: 168px;
     border-radius: 0;
+  }
+
+  .bv-cover__mark {
+    font-size: 84px;
   }
 
   .bv-identity {
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 10px;
+    gap: 12px;
+    margin: -56px 12px 0;
     padding: 0 16px 16px;
-    border-left: 0;
-    border-right: 0;
+    border-radius: 22px;
     text-align: center;
   }
 
   .bv-identity__logo {
-    width: 88px;
-    height: 88px;
-    margin-top: -44px;
-    border-radius: 22px;
+    width: 92px;
+    height: 92px;
+    margin-top: -46px;
+    border-radius: 26px;
   }
 
-  .bv-identity__main {
-    padding-top: 0;
+  .bv-identity__logo img,
+  .bv-identity__logo span {
+    border-radius: 22px;
   }
 
   .bv-identity__name {
     justify-content: center;
-    font-size: 22px;
+    font-size: 24px;
   }
 
-  .bv-identity__meta {
+  .bv-identity__chips {
     justify-content: center;
-    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .bv-identity__stats {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 0;
+    border-top: 1px solid var(--shop-line);
+    border-bottom: 1px solid var(--shop-line);
+  }
+
+  .bv-identity__stats > div {
+    flex: 1;
+  }
+
+  .bv-identity__stats dd {
+    font-size: 22px;
   }
 
   .bv-identity__actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr 44px;
+    grid-template-columns: 1fr 1fr 46px;
   }
 
   /* Sans bouton Suivre (vendeur sur sa propre vitrine) : Contacter prend la place */
   .bv-identity__actions:not(:has(> form, > .bv-btn--primary)) {
-    grid-template-columns: 1fr 44px;
+    grid-template-columns: 1fr 46px;
   }
 
   .bv-identity__actions form,
@@ -731,43 +1124,67 @@ body.boutique-vitrine .section4 > * {
   }
 
   .bv-btn {
-    height: 42px;
+    height: 44px;
     padding: 0 12px;
     font-size: 14px;
   }
 
+  .bv-btn--icon {
+    width: 46px;
+  }
+
+  /* Téléphone : barre collée en haut, onglets en pastilles qui défilent ; recherche au-dessus */
   .bv-toolbar {
+    position: relative;
+    top: auto;
+    margin-top: 14px;
+    padding: 0 12px;
+  }
+
+  .bv-toolbar__inner {
     flex-direction: column-reverse;
     align-items: stretch;
-    gap: 0;
-    padding: 10px 0 0;
-    border-left: 0;
-    border-right: 0;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 0;
     border-radius: 0;
+    box-shadow: none;
   }
 
   .bv-search {
     flex: none;
-    margin: 0 16px;
+  }
+
+  .bv-search input {
+    height: 46px;
+    background: #fff;
+    border-color: var(--shop-line);
   }
 
   .bv-tabs {
-    padding: 0 6px;
+    gap: 6px;
+    margin: 0 -12px;
+    padding: 0 12px;
   }
 
   .bv-tabs__item {
-    height: 48px;
-    padding: 0 12px;
-    font-size: 14px;
+    height: 38px;
+    padding: 0 15px;
+    background: #fff;
+    border: 1px solid var(--shop-line);
+    font-size: 13.5px;
   }
 
-  .bv-tabs__item i {
-    display: none;
+  .bv-tabs__item.is-active {
+    border-color: var(--shop-ink);
   }
 
   body.boutique-vitrine .mp-hero {
-    margin-top: 14px;
-    padding: 0 14px;
+    margin-top: 16px;
+    padding: 0 12px;
   }
 
   body.boutique-vitrine .produit_vedete,
@@ -775,16 +1192,116 @@ body.boutique-vitrine .section4 > * {
   body.boutique-vitrine .boutique-top-categories,
   body.boutique-vitrine .section4,
   body.boutique-vitrine .galerie-creations,
-  body.boutique-vitrine .logos-section {
-    margin-top: 22px;
-    padding: 0 14px;
+  body.boutique-vitrine .logos-section,
+  body.boutique-vitrine .produits-page-header,
+  body.boutique-vitrine .page-header,
+  body.boutique-vitrine .contact-header {
+    margin-top: 28px;
+    padding: 0 12px;
   }
 
   body.boutique-vitrine .produit_vedete h1,
   body.boutique-vitrine .section00 h1,
+  body.boutique-vitrine .produit_vedete h2,
+  body.boutique-vitrine .section00 h2,
+  body.boutique-vitrine .box1 h2,
+  body.boutique-vitrine .produits-page-header h2,
+  body.boutique-vitrine .page-header h2,
+  body.boutique-vitrine .contact-header h2,
   body.boutique-vitrine .boutique-top-categories__title,
-  body.boutique-vitrine .galerie-titre {
-    font-size: 19px;
-    margin-bottom: 12px;
+  body.boutique-vitrine .galerie-titre,
+  body.boutique-vitrine .produits-page-header h1,
+  body.boutique-vitrine .page-header h1,
+  body.boutique-vitrine .contact-header h1 {
+    font-size: 20px !important;
   }
+
+  body.boutique-vitrine .box1 {
+    margin-bottom: 14px;
+  }
+
+  body.boutique-vitrine .box1 h2 {
+    gap: 9px;
+  }
+
+  body.boutique-vitrine .box1 h2::before,
+body.boutique-vitrine .produits-page-header h2::before,
+body.boutique-vitrine .page-header h2::before {
+    width: 8px;
+    height: 20px;
+  }
+
+  .bv-section-link {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+
+  /* 2 cartes par ligne */
+  body.boutique-vitrine .mp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  body.boutique-vitrine .mp-card {
+    border-radius: 18px;
+  }
+
+  body.boutique-vitrine .mp-card:hover {
+    transform: none;
+  }
+
+  body.boutique-vitrine .mp-card-img {
+    margin: 6px 6px 0;
+    border-radius: 13px;
+  }
+
+  body.boutique-vitrine .mp-card > .pshare {
+    top: 12px;
+    right: 12px;
+  }
+
+  body.boutique-vitrine .mp-card-body {
+    padding: 10px 11px 12px;
+  }
+
+  body.boutique-vitrine .mp-card-title {
+    font-size: 13.5px;
+  }
+
+  body.boutique-vitrine .mp-card-price {
+    font-size: 15.5px;
+  }
+
+  body.boutique-vitrine .mp-card-cart {
+    top: calc(100cqw - 52px);
+    right: 12px;
+  }
+
+  body.boutique-vitrine .mp-card-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  body.boutique-vitrine .mp-card-btn i {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.boutique-vitrine .mp-card,
+  body.boutique-vitrine .mp-card-img img {
+    transition: none;
+  }
+
+  body.boutique-vitrine .mp-card:hover,
+  body.boutique-vitrine .mp-card:hover .mp-card-img img {
+    transform: none;
+  }
+}
+
+/* Pages boutique : body en flex — aucun bloc de premier niveau ne s'élargit au-delà de l'écran */
+body.boutique-vitrine > * {
+  min-width: 0;
+  max-width: 100%;
 }

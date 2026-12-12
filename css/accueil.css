@@ -2504,3 +2504,287 @@
         gap: 10px;
     }
 }
+
+/* ---- Carte « Vendez sur COLObanes » (téléphone et tablette ; sur ordinateur, bouton dans la barre du haut) ---- */
+.mp-vendre {
+  display: none;
+}
+@media (max-width: 1024px) {
+  .mp-vendre {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 12px 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #1f2a44 0%, #2b3f6b 100%);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(16, 24, 40, 0.14);
+  }
+  .mp-vendre__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff8a3d, #f06a1d);
+    font-size: 18px;
+  }
+  .mp-vendre__txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mp-vendre__txt strong {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .mp-vendre__txt small {
+    font-size: 12px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .mp-vendre__go {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fff;
+    color: #f06a1d;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+/* Vente en gros : lien « Voir plus » et flèches visibles sur fond clair, aussi sur mobile */
+.mp-gros .mp-gros__actions { display: flex !important; align-items: center; gap: 8px; }
+.mp-gros__more { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; font-size: 14px; font-weight: 700; color: #c2410c; text-decoration: none; white-space: nowrap; }
+.mp-gros__more:hover { text-decoration: underline; }
+.mp-gros__more i { font-size: 12px; }
+.mp-gros__nav { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #f2d3c2; border-radius: 50%; background: #fff; color: #0f1f3d; cursor: pointer; box-shadow: 0 1px 3px rgba(16,24,40,.08); transition: background .15s, color .15s; }
+.mp-gros__nav:hover:not(:disabled) { background: #f47920; border-color: #f47920; color: #fff; }
+.mp-gros__nav:disabled { opacity: .35; cursor: default; }
+@media (max-width: 600px) {
+    .mp-gros .mp-gros__head { align-items: flex-start; }
+    .mp-gros__nav { width: 32px; height: 32px; }
+    .mp-gros__more { font-size: 13px; }
+}
+/* Page « Toutes les ventes en gros » : cartes en grille */
+.gros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; }
+.gros-grid .mp-gros-card { flex: none; }
+@media (max-width: 600px) { .gros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* « Top des ventes » : bleu nuit uni, filet orange, motif de points discret et grand trophée en filigrane */
+section.mp-top {
+    background-color: #0f1f3d;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.4px);
+    background-size: 18px 18px;
+    border: 0;
+    border-radius: 20px;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(15, 31, 61, 0.18);
+    isolation: isolate;
+}
+section.mp-top::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 28px;
+    width: 72px;
+    height: 4px;
+    border-radius: 0 0 4px 4px;
+    background: #f47920;
+}
+section.mp-top::after {
+    content: "\f091";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    top: -38px;
+    right: 210px;
+    z-index: -1;
+    font-size: 150px;
+    line-height: 1;
+    color: rgba(244, 121, 32, 0.14);
+    transform: rotate(-12deg);
+    pointer-events: none;
+}
+section.mp-top .mp-top__title { color: #fff; }
+section.mp-top .mp-top__trophy {
+    background: #f47920;
+    color: #fff;
+    box-shadow: none;
+}
+section.mp-top .mp-top__nav {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+    color: #fff;
+}
+section.mp-top .mp-top__nav:hover {
+    background: #f47920;
+    border-color: #f47920;
+    color: #fff;
+}
+section.mp-top .mp-top__all {
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid #f47920;
+    background: transparent;
+    color: #ff9a4d !important;
+    font-size: 13px;
+}
+section.mp-top .mp-top__all:hover { background: #f47920; color: #fff !important; text-decoration: none; }
+section.mp-top .mp-top-card {
+    border: 0;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+section.mp-top .mp-top-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 2px #f47920, 0 10px 22px rgba(0, 0, 0, 0.25);
+}
+section.mp-top .mp-top-card__rank {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: #0f1f3d;
+    font-size: 13px;
+    box-shadow: none;
+}
+section.mp-top .mp-top-card--1 .mp-top-card__rank,
+section.mp-top .mp-top-card--2 .mp-top-card__rank,
+section.mp-top .mp-top-card--3 .mp-top-card__rank { background: #f47920; }
+@media (max-width: 767px) {
+    section.mp-top::before { left: 16px; }
+    section.mp-top::after { font-size: 110px; top: -26px; right: 40px; }
+}
+
+/* Vente en gros : fond blanc uni, comme les autres blocs */
+section.mp-gros { background: #fff; border-color: #eaecf0; }
+
+/* « Sélection pour vous » : carte produit — photo, étiquette, « + » orange, nom et prix */
+.mp-showcase-center .mp-trend-scroll { padding-top: 2px; padding-bottom: 6px; }
+.mp-showcase-center .mp-sel-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+    border: 1px solid #e4e7ec;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.mp-showcase-center .mp-sel-card a.mp-sel-card__img {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+    border-radius: 0;
+    background: #f4f6fa;
+    overflow: hidden;
+}
+.mp-showcase-center .mp-sel-card a.mp-sel-card__img img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.mp-sel-card__tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .95);
+    color: #3564a6;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .12);
+}
+.mp-sel-card__tag--promo { background: #ff6b35; color: #fff; }
+.mp-sel-card__form { margin: 0; }
+/* Le « + » est posé sur le coin bas-droit de la photo (photo carrée = largeur de la carte) */
+.mp-sel-card__btn {
+    position: absolute;
+    right: 10px;
+    top: calc(100cqw - 54px);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #ff6b35;
+    color: #fff;
+    font-size: 17px;
+    text-decoration: none;
+    box-shadow: 0 6px 14px rgba(255, 107, 53, .4);
+    cursor: pointer;
+    transition: background .15s ease, transform .1s ease;
+}
+.mp-showcase-center .mp-sel-card { container-type: inline-size; }
+.mp-sel-card__btn:hover { background: #e85a2a; color: #fff; }
+.mp-sel-card__btn:active { transform: scale(.94); }
+.mp-sel-card__btn:focus-visible { outline: 3px solid rgba(53, 100, 166, .45); outline-offset: 2px; }
+.mp-sel-card__btn.is-loading i { animation: mpSelSpin .8s linear infinite; }
+.mp-sel-card__btn.is-loading i::before { content: "\f110"; }
+.mp-sel-card__btn.is-done { background: #12805c; box-shadow: 0 6px 14px rgba(18, 128, 92, .35); }
+.mp-sel-card__btn.is-done i::before { content: "\f00c"; }
+@keyframes mpSelSpin { to { transform: rotate(360deg); } }
+.mp-sel-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 12px 14px 14px;
+    color: inherit;
+    text-decoration: none;
+}
+.mp-showcase-center .mp-sel-card .mp-sel-card__name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #101828;
+    min-height: 2.7em;
+}
+.mp-sel-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    margin-top: auto;
+    padding-top: 8px;
+}
+.mp-sel-card__price strong { font-size: 16px; font-weight: 800; color: #101828; }
+.mp-sel-card__price s { font-size: 12px; color: #667085; }
+@media (hover: hover) {
+    .mp-showcase-center .mp-sel-card:hover {
+        border-color: rgba(53, 100, 166, .35);
+        box-shadow: 0 8px 20px rgba(16, 24, 40, .08);
+    }
+}
+@media (max-width: 719px) {
+    .mp-showcase-center .mp-sel-card { flex: 0 0 44%; max-width: 190px; border-radius: 14px; }
+    .mp-sel-card__btn { width: 40px; height: 40px; font-size: 16px; right: 8px; top: calc(100cqw - 48px); }
+    .mp-sel-card__tag { top: 8px; left: 8px; font-size: 11px; padding: 3px 9px; }
+    .mp-sel-card__body { padding: 9px 10px 11px; }
+    .mp-showcase-center .mp-sel-card .mp-sel-card__name { font-size: 12.5px; }
+    .mp-sel-card__price strong { font-size: 14px; }
+}

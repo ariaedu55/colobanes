@@ -102,11 +102,12 @@ function get_super_admin_by_id($id) {
  */
 function super_admin_list_all() {
     global $db;
+    super_admin_ensure_acces_schema();
     try {
         $stmt = $db->query("
-            SELECT id, nom, prenom, email, date_creation, derniere_connexion, statut
+            SELECT id, nom, prenom, email, date_creation, derniere_connexion, statut, principal
             FROM super_admin
-            ORDER BY date_creation DESC
+            ORDER BY principal DESC, statut = 'en_attente', date_creation DESC
         ");
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         return $rows ? $rows : [];
@@ -189,6 +190,80 @@ function super_admin_set_statut($id, $statut) {
 }
 
 /**
+ * Supprime définitivement un compte super administrateur déjà désactivé.
+ *
+ * Règles de sécurité :
+ * - le compte doit être au statut « inactif » (désactivation préalable obligatoire) ;
+ * - le compte principal ne peut jamais être supprimé ;
+ * - un administrateur ne peut pas supprimer son propre compte.
+ *
+ * @return array{ok:bool,message:string,email?:string}
+ */
+function super_admin_supprimer_compte($id, $acteur_id = 0) {
+    global $db;
+    $id = (int) $id;
+    $acteur_id = (int) $acteur_id;
+    $out = ['ok' => false, 'message' => ''];
+
+    if ($id <= 0) {
+        $out['message'] = 'Compte invalide.';
+        return $out;
+    }
+
+    try {
+        $stmt = $db->prepare("SELECT id, email, statut, principal FROM super_admin WHERE id = :id LIMIT 1");
+        $stmt->execute(['id' => $id]);
+        $compte = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$compte) {
+            $out['message'] = 'Compte introuvable.';
+            return $out;
+        }
+        if ($id === $acteur_id) {
+            $out['message'] = 'Vous ne pouvez pas supprimer votre propre compte.';
+            return $out;
+        }
+        if (!empty($compte['principal'])) {
+            $out['message'] = 'Le compte principal ne peut pas être supprimé.';
+            return $out;
+        }
+        if ((string) ($compte['statut'] ?? '') !== 'inactif') {
+            $out['message'] = 'Désactivez d’abord ce compte avant de le supprimer.';
+            return $out;
+        }
+
+        $db->beginTransaction();
+
+        /* Liens d'invitation sans FK : on nettoie ceux du compte supprimé. */
+        $db->prepare('DELETE FROM super_admin_invitation_liens WHERE super_admin_id = :id')
+            ->execute(['id' => $id]);
+        if ($acteur_id > 0) {
+            /* Les invitations encore en attente créées par ce compte restent utilisables. */
+            $db->prepare('UPDATE super_admin_invitation_liens SET cree_par = :acteur WHERE cree_par = :id')
+                ->execute(['acteur' => $acteur_id, 'id' => $id]);
+        }
+
+        $stmt = $db->prepare("DELETE FROM super_admin WHERE id = :id AND statut = 'inactif' AND principal = 0");
+        $stmt->execute(['id' => $id]);
+        if ($stmt->rowCount() < 1) {
+            throw new RuntimeException('Compte non supprimé.');
+        }
+
+        $db->commit();
+        $out['ok'] = true;
+        $out['message'] = 'Compte super administrateur supprimé.';
+        $out['email'] = (string) ($compte['email'] ?? '');
+        return $out;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('[super_admin] suppression compte #' . $id . ' : ' . $e->getMessage());
+        $out['message'] = 'Impossible de supprimer ce compte. Réessayez.';
+        return $out;
+    }
+}
+
+/**
  * Met à jour la dernière connexion
  */
 function super_admin_update_last_login($id) {
@@ -202,12 +277,66 @@ function super_admin_update_last_login($id) {
 }
 
 /**
+ * Colonne admin.supprime_le (suppression / archivage d'une boutique).
+ */
+function super_admin_boutique_suppression_column_ready() {
+    static $ready = null;
+    if ($ready === true) {
+        return true;
+    }
+    global $db;
+    try {
+        $ready = (bool) $db->query("SHOW COLUMNS FROM admin LIKE 'supprime_le'")->fetchColumn();
+    } catch (Throwable $e) {
+        $ready = false;
+    }
+    return $ready;
+}
+
+/**
+ * Ajoute la colonne de suppression si elle manque (migration à chaud).
+ */
+function super_admin_ensure_boutique_suppression_schema() {
+    static $done = null;
+    if ($done !== null) {
+        return $done;
+    }
+    global $db;
+    $done = false;
+    try {
+        if (!super_admin_boutique_suppression_column_ready()) {
+            $db->exec("ALTER TABLE admin ADD COLUMN supprime_le DATETIME NULL DEFAULT NULL");
+        }
+        $done = super_admin_boutique_suppression_column_ready();
+    } catch (Throwable $e) {
+        error_log('[super_admin] ajout admin.supprime_le impossible : ' . $e->getMessage());
+        $done = super_admin_boutique_suppression_column_ready();
+    }
+    return $done;
+}
+
+/**
+ * Condition SQL à ajouter aux requêtes listant des boutiques.
+ */
+function super_admin_boutiques_suppression_where($alias = 'a') {
+    if (!super_admin_ensure_boutique_suppression_schema() || !super_admin_boutique_suppression_column_ready()) {
+        return '';
+    }
+    $alias = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $alias);
+    if ($alias === '') {
+        $alias = 'a';
+    }
+    return ' AND ' . $alias . '.supprime_le IS NULL';
+}
+
+/**
  * Liste des boutiques vendeurs avec compteurs produits
  * @return array
  */
 function super_admin_list_boutiques_with_stats() {
     global $db;
     try {
+        $suppr_where = super_admin_boutiques_suppression_where('a');
         $stmt = $db->query("
             SELECT
                 a.id,
@@ -225,7 +354,7 @@ function super_admin_list_boutiques_with_stats() {
                 COALESCE(SUM(CASE WHEN p.statut = 'actif' THEN 1 ELSE 0 END), 0) AS nb_produits_actifs
             FROM admin a
             LEFT JOIN produits p ON p.admin_id = a.id
-            WHERE a.role = 'vendeur'
+            WHERE a.role = 'vendeur'" . $suppr_where . "
             GROUP BY a.id
             ORDER BY a.date_creation DESC
         ");
@@ -252,6 +381,10 @@ function _super_admin_boutiques_filter_sql($search, $statut_filtre, $cert_filtre
     $country_filtre = strtoupper(trim((string) $country_filtre));
     $parts = ["a.role = 'vendeur'"];
     $params = [];
+    $suppr_where = super_admin_boutiques_suppression_where('a');
+    if ($suppr_where !== '') {
+        $parts[] = 'a.supprime_le IS NULL';
+    }
 
     if ($search !== '') {
         $like = '%' . $search . '%';
@@ -397,6 +530,7 @@ function super_admin_get_boutique_stats($admin_id) {
         return false;
     }
     try {
+        $suppr_where = super_admin_boutiques_suppression_where('a');
         $stmt = $db->prepare("
             SELECT
                 a.*,
@@ -407,7 +541,7 @@ function super_admin_get_boutique_stats($admin_id) {
                 COALESCE(SUM(CASE WHEN p.statut = 'rupture_stock' THEN 1 ELSE 0 END), 0) AS nb_produits_rupture
             FROM admin a
             LEFT JOIN produits p ON p.admin_id = a.id
-            WHERE a.id = :id AND a.role = 'vendeur'
+            WHERE a.id = :id AND a.role = 'vendeur'" . $suppr_where . "
             GROUP BY a.id
         ");
         $stmt->execute(['id' => $admin_id]);
@@ -428,12 +562,287 @@ function super_admin_set_vendeur_statut($vendeur_admin_id, $statut) {
         return false;
     }
     try {
+        $suppr_where = super_admin_boutiques_suppression_where('admin');
+        if ($suppr_where !== '') {
+            $check = $db->prepare("SELECT 1 FROM admin WHERE id = :id AND role = 'vendeur'" . $suppr_where . " LIMIT 1");
+            $check->execute(['id' => $vendeur_admin_id]);
+            if (!$check->fetchColumn()) {
+                return false;
+            }
+        }
         $stmt = $db->prepare("
-            UPDATE admin SET statut = :s WHERE id = :id AND role = 'vendeur'
+            UPDATE admin SET statut = :s WHERE id = :id AND role = 'vendeur'" . $suppr_where . "
         ");
         return $stmt->execute(['s' => $statut, 'id' => $vendeur_admin_id]);
     } catch (PDOException $e) {
         return false;
+    }
+}
+
+/**
+ * Suppression définitive d'une boutique sans historique de commandes / ventes.
+ *
+ * @return array{ok:bool,mode:string,message:string,label?:string}
+ */
+function super_admin_supprimer_boutique_definitivement($vendeur_admin_id, $label = '') {
+    global $db;
+    $id = (int) $vendeur_admin_id;
+    $label = trim((string) $label);
+    $out = [
+        'ok' => false,
+        'mode' => 'hard',
+        'message' => '',
+        'label' => $label,
+    ];
+    if ($id <= 0) {
+        $out['message'] = 'Boutique invalide.';
+        return $out;
+    }
+
+    try {
+        /* Des catégories de la boutique peuvent être utilisées par le stock plateforme (FK RESTRICT). */
+        $stmt = $db->prepare("
+            SELECT COUNT(*)
+            FROM stock_articles sa
+            INNER JOIN categories c ON c.id = sa.categorie_id
+            WHERE c.admin_id = :id
+        ");
+        $stmt->execute(['id' => $id]);
+        if ((int) $stmt->fetchColumn() > 0) {
+            $out['message'] = 'Des articles de stock utilisent encore les catégories de cette boutique.';
+            return $out;
+        }
+
+        /* Les lignes de caisse bloquent la suppression des produits (FK RESTRICT). */
+        $stmt = $db->prepare("
+            SELECT COUNT(*)
+            FROM caisse_vente_lignes cvl
+            INNER JOIN produits p ON p.id = cvl.produit_id
+            WHERE p.admin_id = :id
+        ");
+        $stmt->execute(['id' => $id]);
+        if ((int) $stmt->fetchColumn() > 0) {
+            $out['message'] = 'Des ventes de caisse référencent les produits de cette boutique.';
+            return $out;
+        }
+
+        $db->beginTransaction();
+
+        /* Le panier est rattaché au vendeur avec une FK RESTRICT. */
+        $db->prepare('DELETE FROM panier WHERE vendeur_id = :id')->execute(['id' => $id]);
+
+        /* Données produit sans FK en cascade. */
+        $childTables = [
+            'produits_avis',
+            'produits_genres',
+            'produits_sous_categories',
+            'produit_alerte_prix',
+            'favoris_produit_snapshot',
+        ];
+        foreach ($childTables as $table) {
+            $db->prepare("
+                DELETE child FROM `$table` child
+                INNER JOIN produits p ON p.id = child.produit_id
+                WHERE p.admin_id = :id
+            ")->execute(['id' => $id]);
+        }
+
+        /* Références produit nullables sans FK. */
+        $refTables = [
+            'client_evenements',
+            'notification_log',
+            'notification_segment_queue',
+        ];
+        foreach ($refTables as $table) {
+            $db->prepare("
+                UPDATE `$table` ref
+                INNER JOIN produits p ON p.id = ref.produit_id
+                SET ref.produit_id = NULL
+                WHERE p.admin_id = :id
+            ")->execute(['id' => $id]);
+        }
+
+        /* Modération d'images : par boutique et/ou par produit. */
+        $db->prepare("
+            DELETE pim FROM produit_image_moderation pim
+            LEFT JOIN produits p ON p.id = pim.produit_id
+            WHERE pim.admin_id = :id_admin OR p.admin_id = :id_produit
+        ")->execute(['id_admin' => $id, 'id_produit' => $id]);
+
+        /* Produits puis catégories (produits.categorie_id est en SET NULL). */
+        $db->prepare('DELETE FROM produits WHERE admin_id = :id')->execute(['id' => $id]);
+        $db->prepare('UPDATE categories SET parent_id = NULL WHERE admin_id = :id')->execute(['id' => $id]);
+        $db->prepare('DELETE FROM categories WHERE admin_id = :id')->execute(['id' => $id]);
+
+        /* Tables boutique sans FK en cascade. */
+        $shopTables = [
+            'boutique_slug_redirects',
+            'contacts',
+            'employes',
+            'fcm_tokens',
+            'logos',
+            'notification_log',
+            'platform_annonce_lectures',
+            'produit_image_moderation',
+            'push_campagnes_envois',
+            'section4_config',
+            'slider',
+            'trending_config',
+            'vendeur_certification_demandes',
+            'vendeur_onboarding',
+            'vendeur_rappels_dismissals',
+            'vendeur_rappel_idees_projet',
+            'videos',
+            'zones_livraison',
+        ];
+        foreach ($shopTables as $table) {
+            $db->prepare("DELETE FROM `$table` WHERE admin_id = :id")->execute(['id' => $id]);
+        }
+
+        /* Tables avec FK en cascade : suppression explicite pour les schémas plus anciens. */
+        $cascadeTables = [
+            'boutique_abonnements',
+            'conversations_vendeur',
+            'messages_vendeur_blocages',
+            'prix_negociations',
+        ];
+        foreach ($cascadeTables as $table) {
+            $db->prepare("DELETE FROM `$table` WHERE admin_id = :id")->execute(['id' => $id]);
+        }
+        $db->prepare('DELETE FROM vendeur_comptes_acces WHERE vendeur_admin_id = :id')->execute(['id' => $id]);
+
+        /* Jetons de réinitialisation de mot de passe liés à l'e-mail du compte. */
+        $stmt = $db->prepare('SELECT email FROM admin WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $email = (string) ($stmt->fetchColumn() ?: '');
+        if ($email !== '') {
+            $db->prepare('DELETE FROM admin_password_reset WHERE email = :e')->execute(['e' => $email]);
+        }
+
+        $stmt = $db->prepare("DELETE FROM admin WHERE id = :id AND role = 'vendeur'");
+        $stmt->execute(['id' => $id]);
+        if ($stmt->rowCount() < 1) {
+            throw new RuntimeException('Boutique introuvable au moment de la suppression.');
+        }
+
+        $db->commit();
+        $out['ok'] = true;
+        $out['mode'] = 'hard';
+        $out['message'] = 'La boutique et ses données ont été supprimées définitivement.';
+        return $out;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('[super_admin] suppression définitive boutique #' . $id . ' : ' . $e->getMessage());
+        $out['message'] = 'Suppression définitive impossible.';
+        return $out;
+    }
+}
+
+/**
+ * Supprime une boutique désactivée.
+ * Suppression définitive si aucun historique, sinon archivage (statut inactif + supprime_le).
+ *
+ * @return array{ok:bool,mode:string,message:string,label?:string}
+ */
+function super_admin_supprimer_boutique($vendeur_admin_id) {
+    global $db;
+    $id = (int) $vendeur_admin_id;
+    $out = [
+        'ok' => false,
+        'mode' => 'error',
+        'message' => '',
+        'label' => '',
+    ];
+    if ($id <= 0) {
+        $out['message'] = 'Boutique invalide.';
+        return $out;
+    }
+    if (!super_admin_ensure_boutique_suppression_schema() || !super_admin_boutique_suppression_column_ready()) {
+        $out['message'] = 'Suppression indisponible : exécutez la migration add_admin_suppression_boutique.sql.';
+        return $out;
+    }
+
+    try {
+        $stmt = $db->prepare("
+            SELECT id, boutique_nom, nom, email, statut, supprime_le
+            FROM admin
+            WHERE id = :id AND role = 'vendeur'
+            LIMIT 1
+        ");
+        $stmt->execute(['id' => $id]);
+        $boutique = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$boutique) {
+            $out['message'] = 'Boutique introuvable.';
+            return $out;
+        }
+        if ((string) ($boutique['statut'] ?? '') !== 'inactif') {
+            $out['message'] = 'Désactivez cette boutique avant de la supprimer.';
+            return $out;
+        }
+        if (!empty($boutique['supprime_le'])) {
+            $out['message'] = 'Cette boutique a déjà été supprimée.';
+            return $out;
+        }
+
+        $label = trim((string) (($boutique['boutique_nom'] ?? '') !== '' ? $boutique['boutique_nom'] : $boutique['nom']));
+        if ($label === '') {
+            $label = '#' . $id;
+        }
+        $out['label'] = $label;
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM commandes WHERE vendeur_id = :id');
+        $stmt->execute(['id' => $id]);
+        $nb_commandes = (int) $stmt->fetchColumn();
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM caisse_ventes WHERE admin_id = :id');
+        $stmt->execute(['id' => $id]);
+        $nb_caisse = (int) $stmt->fetchColumn();
+
+        if ($nb_commandes === 0 && $nb_caisse === 0) {
+            $hard = super_admin_supprimer_boutique_definitivement($id, $label);
+            if (!empty($hard['ok'])) {
+                return $hard;
+            }
+            error_log('[super_admin] repli vers archivage boutique #' . $id . ' : ' . (string) ($hard['message'] ?? ''));
+        }
+
+        /* Historique à conserver : anonymisation + archivage. */
+        $db->beginTransaction();
+        $email = (string) ($boutique['email'] ?? '');
+        if ($email !== '') {
+            $db->prepare('DELETE FROM admin_password_reset WHERE email = :e')->execute(['e' => $email]);
+        }
+        $stmt = $db->prepare("
+            UPDATE admin
+            SET supprime_le = NOW(),
+                statut = 'inactif',
+                email = NULL,
+                telephone = NULL,
+                firebase_uid = NULL,
+                boutique_slug = NULL,
+                boutique_logo = NULL,
+                boutique_couverture = NULL
+            WHERE id = :id AND role = 'vendeur'
+        ");
+        $stmt->execute(['id' => $id]);
+        if ($stmt->rowCount() < 1) {
+            throw new RuntimeException('Boutique non mise à jour.');
+        }
+        $db->commit();
+
+        $out['ok'] = true;
+        $out['mode'] = 'archive';
+        $out['message'] = 'La boutique a été supprimée. Son historique de commandes / ventes est conservé (archivage).';
+        return $out;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('[super_admin] suppression boutique #' . $id . ' : ' . $e->getMessage());
+        $out['message'] = 'Impossible de supprimer la boutique. Réessayez.';
+        return $out;
     }
 }
 
@@ -453,17 +862,19 @@ function super_admin_dashboard_kpis() {
         'nb_produits_catalogue' => 0,
     ];
     try {
+        $suppr = super_admin_boutiques_suppression_where('admin');
+        $suppr_a = super_admin_boutiques_suppression_where('a');
         $stmt = $db->query("
             SELECT
-                (SELECT COUNT(*) FROM admin WHERE role = 'vendeur') AS nb_boutiques,
-                (SELECT COUNT(*) FROM admin WHERE role = 'vendeur' AND statut = 'actif') AS nb_boutiques_actives,
+                (SELECT COUNT(*) FROM admin WHERE role = 'vendeur'" . $suppr . ") AS nb_boutiques,
+                (SELECT COUNT(*) FROM admin WHERE role = 'vendeur' AND statut = 'actif'" . $suppr . ") AS nb_boutiques_actives,
                 (SELECT COUNT(*) FROM users) AS nb_clients,
                 (SELECT COUNT(*) FROM users WHERE statut = 'actif') AS nb_clients_actifs,
                 (SELECT COUNT(*) FROM commandes WHERE statut <> 'annulee') AS nb_commandes,
                 (SELECT COALESCE(SUM(montant_total), 0) FROM commandes
                  WHERE statut <> 'annulee' AND YEAR(date_commande) = YEAR(CURDATE()) AND MONTH(date_commande) = MONTH(CURDATE())) AS ca_mois,
                 (SELECT COALESCE(COUNT(*), 0) FROM produits p
-                 INNER JOIN admin a ON a.id = p.admin_id AND a.role = 'vendeur'
+                 INNER JOIN admin a ON a.id = p.admin_id AND a.role = 'vendeur'" . $suppr_a . "
                  WHERE p.statut IN ('actif', 'rupture_stock')) AS nb_produits_catalogue
         ");
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -719,7 +1130,8 @@ function super_admin_ca_historique_mois($limite = 24) {
 function super_admin_log_action($super_admin_id, $action, $cible_type = null, $cible_id = null, $details = null) {
     global $db;
     try {
-        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        require_once __DIR__ . '/../includes/client_ip.php';
+        $ip = client_ip_resolve();
         if (strlen((string) $ip) > 45) {
             $ip = substr((string) $ip, 0, 45);
         }
@@ -761,4 +1173,331 @@ function super_admin_logs_recent($limit = 100) {
     } catch (PDOException $e) {
         return [];
     }
+}
+
+/* ================= Téléphone de connexion et invitations ================= */
+
+/** Adresse du compte principal de l'administration (marqué une fois, à la création de la colonne). */
+if (!defined('SUPER_ADMIN_PRINCIPAL_EMAIL')) {
+    define('SUPER_ADMIN_PRINCIPAL_EMAIL', 'vrolingmendy0@gmail.com');
+}
+
+/**
+ * Colonne « telephone » (connexion par numéro) et table des invitations : créées une fois si absentes.
+ */
+function super_admin_ensure_acces_schema() {
+    static $ok = null;
+    if ($ok !== null) {
+        return $ok;
+    }
+    global $db;
+    $ok = false;
+    try {
+        /* Compte principal de l'administration : ne peut pas être désactivé par un autre administrateur */
+        if (!$db->query("SHOW COLUMNS FROM super_admin LIKE 'principal'")->fetchColumn()) {
+            $db->exec("ALTER TABLE super_admin ADD COLUMN principal TINYINT(1) NOT NULL DEFAULT 0");
+            $db->prepare("UPDATE super_admin SET principal = 1 WHERE email = :e")->execute(['e' => SUPER_ADMIN_PRINCIPAL_EMAIL]);
+        }
+        if (!$db->query("SHOW COLUMNS FROM super_admin LIKE 'telephone'")->fetchColumn()) {
+            $db->exec("ALTER TABLE super_admin ADD COLUMN telephone VARCHAR(20) NULL DEFAULT NULL AFTER email, ADD UNIQUE KEY uk_super_admin_telephone (telephone)");
+        }
+        $db->exec("
+            CREATE TABLE IF NOT EXISTS super_admin_invitation_liens (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                jeton_hash CHAR(64) NOT NULL,
+                note VARCHAR(190) NULL,
+                cree_par INT NOT NULL,
+                date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                expire_le DATETIME NOT NULL,
+                utilisee_le DATETIME NULL,
+                super_admin_id INT NULL,
+                annulee TINYINT(1) NOT NULL DEFAULT 0,
+                UNIQUE KEY uk_sa_invitation_jeton (jeton_hash),
+                KEY idx_sa_invitation_cree_par (cree_par)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+        $ok = true;
+    } catch (PDOException $e) {
+        error_log('[super_admin] schéma accès : ' . $e->getMessage());
+    }
+    return $ok;
+}
+
+/**
+ * Numéro au format international, chiffres seuls (« 77 123 45 67 » → 221771234567).
+ */
+function super_admin_phone_digits($telephone) {
+    $d = preg_replace('/\D+/', '', (string) $telephone);
+    if (strpos($d, '00') === 0) {
+        $d = substr($d, 2);
+    }
+    if (strlen($d) === 9 && preg_match('/^[37]/', $d)) {
+        $d = '221' . $d;
+    }
+    return (strlen($d) >= 8 && strlen($d) <= 15) ? $d : '';
+}
+
+/**
+ * @return array|false
+ */
+function get_super_admin_by_telephone($telephone) {
+    global $db;
+    $d = super_admin_phone_digits($telephone);
+    if ($d === '' || !super_admin_ensure_acces_schema()) {
+        return false;
+    }
+    try {
+        $stmt = $db->prepare("SELECT * FROM super_admin WHERE telephone = :t LIMIT 1");
+        $stmt->execute(['t' => $d]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? $row : false;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+/**
+ * Définit (ou retire, si vide) le numéro de connexion d'un super admin.
+ *
+ * @return string '' si enregistré, sinon le message d'erreur
+ */
+function super_admin_set_telephone($id, $telephone) {
+    global $db;
+    if (!super_admin_ensure_acces_schema()) {
+        return 'Mise à jour impossible pour le moment.';
+    }
+    $telephone = trim((string) $telephone);
+    $d = $telephone === '' ? null : super_admin_phone_digits($telephone);
+    if ($d === '') {
+        return 'Numéro invalide : indiquez-le avec l’indicatif (ex. +221 77 123 45 67).';
+    }
+    if ($d !== null) {
+        $autre = get_super_admin_by_telephone($d);
+        if ($autre && (int) $autre['id'] !== (int) $id) {
+            return 'Ce numéro est déjà utilisé par un autre compte super admin.';
+        }
+    }
+    try {
+        $stmt = $db->prepare("UPDATE super_admin SET telephone = :t WHERE id = :id");
+        $stmt->execute(['t' => $d, 'id' => (int) $id]);
+        return '';
+    } catch (PDOException $e) {
+        return 'Mise à jour impossible pour le moment.';
+    }
+}
+
+/**
+ * @return array|false
+ */
+function get_super_admin_by_firebase_uid($uid) {
+    global $db;
+    $uid = trim((string) $uid);
+    if ($uid === '') {
+        return false;
+    }
+    try {
+        $stmt = $db->prepare("SELECT * FROM super_admin WHERE firebase_uid = :u LIMIT 1");
+        $stmt->execute(['u' => $uid]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? $row : false;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+/**
+ * Invite un administrateur : son compte est créé « en attente », sans mot de passe.
+ * Il l'active en ouvrant le lien reçu par e-mail, puis se connecte avec un code reçu par e-mail.
+ * Une adresse déjà invitée (compte en attente) reçoit un nouveau lien, l'ancien ne marche plus.
+ *
+ * @return array{success: bool, message: string, jeton?: string, super_admin_id?: int}
+ */
+function super_admin_inviter($prenom, $nom, $email, $cree_par, $jours = 7) {
+    global $db;
+    $prenom = mb_substr(trim((string) $prenom), 0, 120, 'UTF-8');
+    $nom = mb_substr(trim((string) $nom), 0, 120, 'UTF-8');
+    $email = mb_strtolower(trim((string) $email), 'UTF-8');
+    if ($prenom === '' || $nom === '') {
+        return ['success' => false, 'message' => 'Le prénom et le nom sont obligatoires.'];
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['success' => false, 'message' => 'L’adresse e-mail n’est pas valide.'];
+    }
+    if (!super_admin_ensure_acces_schema()) {
+        return ['success' => false, 'message' => 'Invitation impossible pour le moment.'];
+    }
+    $existant = get_super_admin_by_email($email);
+    if ($existant && ($existant['statut'] ?? '') !== 'en_attente') {
+        return ['success' => false, 'message' => 'Cette adresse a déjà un compte administrateur.'];
+    }
+    $jeton = bin2hex(random_bytes(24));
+    try {
+        $db->beginTransaction();
+        if ($existant) {
+            $sa_id = (int) $existant['id'];
+            $db->prepare("UPDATE super_admin SET prenom = :p, nom = :n WHERE id = :id")
+                ->execute(['p' => $prenom, 'n' => $nom, 'id' => $sa_id]);
+            /* Nouveau lien : les précédents ne marchent plus */
+            $db->prepare("UPDATE super_admin_invitation_liens SET annulee = 1 WHERE super_admin_id = :id AND utilisee_le IS NULL")
+                ->execute(['id' => $sa_id]);
+        } else {
+            $db->prepare("
+                INSERT INTO super_admin (nom, prenom, email, password, date_creation, statut)
+                VALUES (:n, :p, :e, NULL, NOW(), 'en_attente')
+            ")->execute(['n' => $nom, 'p' => $prenom, 'e' => $email]);
+            $sa_id = (int) $db->lastInsertId();
+        }
+        $db->prepare("
+            INSERT INTO super_admin_invitation_liens (jeton_hash, note, cree_par, date_creation, expire_le, super_admin_id)
+            VALUES (:h, :note, :c, NOW(), DATE_ADD(NOW(), INTERVAL :j DAY), :sa)
+        ")->execute([
+            'h' => hash('sha256', $jeton),
+            'note' => mb_substr($email, 0, 190, 'UTF-8'),
+            'c' => (int) $cree_par,
+            'j' => max(1, min(30, (int) $jours)),
+            'sa' => $sa_id,
+        ]);
+        $db->commit();
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('[super_admin] invitation : ' . $e->getMessage());
+        return ['success' => false, 'message' => 'Invitation impossible pour le moment.'];
+    }
+    super_admin_log_action((int) $cree_par, 'super_admin_invite', 'super_admin', $sa_id, $email);
+    return ['success' => true, 'message' => '', 'jeton' => $jeton, 'super_admin_id' => $sa_id];
+}
+
+/**
+ * Invitation encore utilisable, avec le compte invité (en attente).
+ *
+ * @return array|false invitation + invite_prenom, invite_nom, invite_email
+ */
+function super_admin_invitation_valide($jeton) {
+    global $db;
+    $jeton = trim((string) $jeton);
+    if (!preg_match('/^[a-f0-9]{48}$/', $jeton) || !super_admin_ensure_acces_schema()) {
+        return false;
+    }
+    try {
+        $stmt = $db->prepare("
+            SELECT i.*, s.prenom AS invite_prenom, s.nom AS invite_nom, s.email AS invite_email
+            FROM super_admin_invitation_liens i
+            JOIN super_admin s ON s.id = i.super_admin_id AND s.statut = 'en_attente'
+            WHERE i.jeton_hash = :h AND i.utilisee_le IS NULL AND i.annulee = 0 AND i.expire_le > NOW()
+            LIMIT 1
+        ");
+        $stmt->execute(['h' => hash('sha256', $jeton)]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? $row : false;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+/**
+ * Active le compte invité. Ouvrir le lien reçu prouve que l'adresse est bien à la personne.
+ *
+ * @return array|false le compte activé
+ */
+function super_admin_invitation_accepter($jeton) {
+    global $db;
+    $inv = super_admin_invitation_valide($jeton);
+    if (!$inv) {
+        return false;
+    }
+    try {
+        $db->beginTransaction();
+        /* Verrou : une invitation ne sert qu'une fois, même avec deux clics simultanés */
+        $lock = $db->prepare("SELECT id FROM super_admin_invitation_liens WHERE id = :id AND utilisee_le IS NULL AND annulee = 0 FOR UPDATE");
+        $lock->execute(['id' => (int) $inv['id']]);
+        if (!$lock->fetchColumn()) {
+            $db->rollBack();
+            return false;
+        }
+        $sa_id = (int) $inv['super_admin_id'];
+        $db->prepare("UPDATE super_admin SET statut = 'actif' WHERE id = :id AND statut = 'en_attente'")->execute(['id' => $sa_id]);
+        $db->prepare("UPDATE super_admin_invitation_liens SET utilisee_le = NOW() WHERE id = :id")->execute(['id' => (int) $inv['id']]);
+        $db->commit();
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('[super_admin] activation invitation : ' . $e->getMessage());
+        return false;
+    }
+    super_admin_log_action((int) $inv['cree_par'], 'invitation_acceptee', 'super_admin', $sa_id, (string) $inv['invite_email']);
+    return get_super_admin_by_id($sa_id);
+}
+
+/**
+ * Retire une invitation pas encore acceptée : le compte en attente est supprimé.
+ */
+function super_admin_invitation_retirer($super_admin_id) {
+    global $db;
+    try {
+        $db->beginTransaction();
+        $st = $db->prepare("DELETE FROM super_admin WHERE id = :id AND statut = 'en_attente'");
+        $st->execute(['id' => (int) $super_admin_id]);
+        $ok = $st->rowCount() > 0;
+        if ($ok) {
+            $db->prepare("UPDATE super_admin_invitation_liens SET annulee = 1 WHERE super_admin_id = :id AND utilisee_le IS NULL")
+                ->execute(['id' => (int) $super_admin_id]);
+        }
+        $db->commit();
+        return $ok;
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        return false;
+    }
+}
+
+/**
+ * Lien d'activation à mettre dans l'e-mail (adresse complète du site).
+ */
+function super_admin_invitation_lien($jeton) {
+    require_once __DIR__ . '/../includes/site_url.php';
+    return rtrim(get_site_base_url(), '/') . '/invitation-admin.php?jeton=' . rawurlencode((string) $jeton);
+}
+
+/**
+ * Envoie l'e-mail d'invitation. En local (sans serveur d'envoi), le lien est écrit dans un journal de test.
+ */
+function super_admin_invitation_envoyer_mail($email, $prenom, $lien, $invite_par) {
+    require_once __DIR__ . '/../services/mail_gabarit.php';
+    $html = mail_gabarit_page(
+        $invite_par . ' vous invite comme administrateur de COLObanes',
+        'Votre accès administrateur',
+        'Bonjour ' . htmlspecialchars((string) $prenom) . ',<br>' . htmlspecialchars((string) $invite_par)
+            . ' vous a ajouté comme <strong>administrateur</strong> de COLObanes.',
+        mail_gabarit_bouton('Activer mon compte', (string) $lien),
+        'Ensuite, connectez-vous avec cette adresse e-mail : vous recevrez un code à chaque connexion, sans mot de passe.<br>'
+            . 'Le lien est valable 7 jours. Si vous n’attendiez pas cette invitation, ignorez cet e-mail.'
+    );
+
+    require_once __DIR__ . '/../includes/app_env.php';
+    if (app_is_local()) {
+        $dir = __DIR__ . '/../storage/auth_codes_local';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        @file_put_contents($dir . '/codes.log', date('c') . " invitation_admin $email $lien\n", FILE_APPEND | LOCK_EX);
+        return true;
+    }
+    require_once __DIR__ . '/../includes/composer_autoload.php';
+    app_composer_autoload();
+    require_once __DIR__ . '/../services/mail.php';
+    try {
+        $r = mail_send((string) $email, 'Votre accès administrateur COLObanes', $html, true);
+    } catch (Throwable $e) {
+        $r = ['success' => false, 'error' => $e->getMessage()];
+    }
+    if (empty($r['success'])) {
+        error_log('[super_admin] e-mail d’invitation : ' . ($r['error'] ?? ''));
+        return false;
+    }
+    return true;
 }

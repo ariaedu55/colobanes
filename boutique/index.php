@@ -401,7 +401,7 @@ $seo_canonical = $__slug !== '' ? ($base . '/' . rawurlencode($__slug) . '/') : 
 
     <section class="produit_vedete">
         <div class="box1">
-            <h1>Nouveautés</h1>
+            <h2>Nouveautés</h2>
             <a class="bv-section-link" href="<?php echo htmlspecialchars(app_url(boutique_url('nouveautes.php', BOUTIQUE_SLUG)), ENT_QUOTES, 'UTF-8'); ?>">Voir tout <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
 
@@ -502,7 +502,7 @@ $seo_canonical = $__slug !== '' ? ($base . '/' . rawurlencode($__slug) . '/') : 
         <div class="slider" style="background-image: url('<?php echo $image_fond_path; ?>');">
             <div class="box">
                 <div class="text">
-                    <h1><?php echo htmlspecialchars('Bienvenue chez ' . BOUTIQUE_NOM); ?></h1>
+                    <h2><?php echo htmlspecialchars('Bienvenue chez ' . BOUTIQUE_NOM); ?></h2>
                 </div>
             </div>
             <?php if ($section4_texte !== ''): ?>
@@ -589,7 +589,7 @@ $seo_canonical = $__slug !== '' ? ($base . '/' . rawurlencode($__slug) . '/') : 
 
     <section class="produit_vedete">
         <div class="box1">
-            <h1>Les plus populaires</h1>
+            <h2>Les plus populaires</h2>
             <a class="bv-section-link" href="<?php echo htmlspecialchars(app_url(boutique_url('produits.php', BOUTIQUE_SLUG)), ENT_QUOTES, 'UTF-8'); ?>">Voir tout <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
 
@@ -757,7 +757,7 @@ $seo_canonical = $__slug !== '' ? ($base . '/' . rawurlencode($__slug) . '/') : 
     <section class="section00">
         <section class="produit_vedetes">
             <div class="box1">
-                <h1>Tous nos produits</h1>
+                <h2>Tous nos produits</h2>
                 <a class="bv-section-link" href="<?php echo htmlspecialchars(app_url(boutique_url('produits.php', BOUTIQUE_SLUG)), ENT_QUOTES, 'UTF-8'); ?>">Voir tout <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
 

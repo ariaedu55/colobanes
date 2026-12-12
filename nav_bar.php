@@ -1591,6 +1591,9 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
     }
 }
 </style>
+<link rel="stylesheet" href="/css/nav-desktop-marketplace.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/nav-desktop-marketplace.css'); ?>">
+<link rel="stylesheet" href="/css/nav-sidebar-v2.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/nav-sidebar-v2.css'); ?>">
+<link rel="stylesheet" href="/css/large-screen.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/large-screen.css'); ?>">
 
 <nav class="nav-planete-gateau">
     <div class="nav-top-row">
@@ -1606,9 +1609,18 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                 $__nav_logo_alt = $__bn !== '' ? $__bn : 'Boutique';
             }
             ?>
+            <?php if (!$__nav_logo_is_branding): ?>
+            <picture>
+                <?php /* Barre bleu nuit (tous écrans) → logo en version fond sombre */ ?>
+                <source srcset="/image/logo_market_fond_sombre.png">
+                <img src="<?php echo htmlspecialchars($__nav_logo_src, ENT_QUOTES, 'UTF-8'); ?>"
+                    alt="<?php echo htmlspecialchars($__nav_logo_alt, ENT_QUOTES, 'UTF-8'); ?>">
+            </picture>
+            <?php else: ?>
             <img src="<?php echo htmlspecialchars($__nav_logo_src, ENT_QUOTES, 'UTF-8'); ?>"
                 alt="<?php echo htmlspecialchars($__nav_logo_alt, ENT_QUOTES, 'UTF-8'); ?>"
-                <?php if ($__nav_logo_is_branding): ?>class="nav-logo--branding" <?php endif; ?>>
+                class="nav-logo--branding">
+            <?php endif; ?>
         </a>
         <?php if ($nav_show_region_filter): ?>
         <div class="nav-region-wrap nav-region-wrap--top" id="navRegionWrapTop">
@@ -1616,6 +1628,7 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                 aria-expanded="false" aria-haspopup="listbox" aria-controls="navRegionMenuTop"
                 title="Choisir une région">
                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                <span class="nav-btn-region__eyebrow" aria-hidden="true">Votre région</span>
                 <span
                     class="nav-btn-region__label"><?php echo htmlspecialchars($nav_region_selected_label, ENT_QUOTES, 'UTF-8'); ?></span>
                 <i class="fa-solid fa-chevron-down nav-btn-region__chev" aria-hidden="true"></i>
@@ -1692,6 +1705,7 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
             <?php if ($panier_count > 0): ?>
             <span class="nav-panier-badge"><?php echo $panier_count > 99 ? '99+' : $panier_count; ?></span>
             <?php endif; ?>
+            <span class="nav-panier-label" aria-hidden="true">Panier</span>
         </a>
         <a href="<?php echo htmlspecialchars($shop_dock_message_href, ENT_QUOTES, 'UTF-8'); ?>"
             class="nav-messages-link nav-messages-link--desktop<?php echo $shop_dock_message_act ? ' is-active' : ''; ?><?php echo $shop_dock_messages_non_lus > 0 ? ' has-badge' : ''; ?>"
@@ -1736,6 +1750,11 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                 <span class="nav-compte-subtitle"><?php echo $nav_compte_subtitle; ?></span>
             </span>
         </a>
+        <?php /* Ordinateur uniquement : accès direct aux commandes (masqué sur mobile par nav-desktop-marketplace.css) */ ?>
+        <a href="/user/mes-commandes.php" class="nav-mk-orders">
+            <span class="nav-mk-orders__l1">Mes</span>
+            <span class="nav-mk-orders__l2">commandes</span>
+        </a>
     </div>
 
     <div class="nav-search-wrapper">
@@ -1745,6 +1764,24 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
             <?php if (defined('BOUTIQUE_SLUG') && BOUTIQUE_SLUG !== ''): ?>
             <input type="hidden" name="boutique"
                 value="<?php echo htmlspecialchars(BOUTIQUE_SLUG, ENT_QUOTES, 'UTF-8'); ?>">
+            <?php endif; ?>
+            <?php if (!empty($nav_megamenu) && !defined('BOUTIQUE_SLUG')): ?>
+            <?php /* Ordinateur : raccourci vers un rayon, à gauche de la recherche (ouvre la page du rayon) */ ?>
+            <label class="nav-mk-cat" title="Parcourir un rayon">
+                <span class="nav-mk-cat__text">Toutes nos catégories</span>
+                <span class="nav-mk-cat__short" aria-hidden="true">Toutes</span>
+                <i class="fa-solid fa-caret-down" aria-hidden="true"></i>
+                <select class="nav-mk-cat__select" aria-label="Parcourir un rayon"
+                    onchange="if(this.value){window.location.href=this.value;}">
+                    <option value="">Toutes nos catégories</option>
+                    <?php foreach ($nav_megamenu as $__mk): ?>
+                    <?php $__mk_g = $__mk['general']; ?>
+                    <option value="<?php echo htmlspecialchars(nav_categorie_generale_href((int) $__mk_g['id']), ENT_QUOTES, 'UTF-8'); ?>">
+                        <?php echo htmlspecialchars($__mk_g['nom'], ENT_QUOTES, 'UTF-8'); ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
             <?php endif; ?>
             <button type="submit" class="nav-search-btn" aria-label="Rechercher">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -2026,19 +2063,24 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
 <div class="nav-sidebar-overlay" id="navSidebarOverlay"></div>
 <aside class="nav-sidebar" id="navSidebar">
     <div class="nav-sidebar-header">
-        <a href="<?php echo htmlspecialchars($u_home); ?>" class="nav-sidebar-logo">
-            <img src="/image/logo_market.webp"
-                alt="<?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-        </a>
-        <p class="nav-sidebar-tagline"><?php echo htmlspecialchars(SITE_BRAND_TAGLINE, ENT_QUOTES, 'UTF-8'); ?></p>
+        <div class="nav-sidebar-header__top">
+            <a href="<?php echo htmlspecialchars($u_home); ?>" class="nav-sidebar-logo">
+                <img src="/image/logo_market_fond_sombre.png"
+                    alt="<?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+            </a>
+            <button type="button" class="nav-sidebar-close" id="navSidebarClose" aria-label="Fermer le menu">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
     </div>
     <div class="nav-sidebar-content">
+        <p class="nav-sidebar-section-label">À la une</p>
         <ul class="nav-glass-rayons-list nav-glass-rayons-list--shortcuts" role="list">
             <li>
                 <a href="<?php echo htmlspecialchars($u_nouveautes); ?>"
                     class="nav-glass-rayon-card nav-glass-rayon-card--nouveautes">
                     <span class="nav-glass-rayon-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-                    <span class="nav-glass-rayon-label">NOUVEAUTÉS</span>
+                    <span class="nav-glass-rayon-label">Nouveautés</span>
                     <span class="nav-glass-rayon-arrow" aria-hidden="true"><i
                             class="fa-solid fa-arrow-right"></i></span>
                 </a>
@@ -2047,7 +2089,7 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                 <a href="<?php echo htmlspecialchars($u_promo); ?>"
                     class="nav-glass-rayon-card nav-glass-rayon-card--promo">
                     <span class="nav-glass-rayon-icon" aria-hidden="true"><i class="fa-solid fa-percent"></i></span>
-                    <span class="nav-glass-rayon-label">PROMO</span>
+                    <span class="nav-glass-rayon-label">Promotions</span>
                     <span class="nav-glass-rayon-arrow" aria-hidden="true"><i
                             class="fa-solid fa-arrow-right"></i></span>
                 </a>
@@ -2056,7 +2098,7 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                 <a href="<?php echo htmlspecialchars($u_dons); ?>"
                     class="nav-glass-rayon-card nav-glass-rayon-card--dons">
                     <span class="nav-glass-rayon-icon" aria-hidden="true"><i class="fa-solid fa-hand-holding-heart"></i></span>
-                    <span class="nav-glass-rayon-label">DONS</span>
+                    <span class="nav-glass-rayon-label">Dons</span>
                     <span class="nav-glass-rayon-arrow" aria-hidden="true"><i
                             class="fa-solid fa-arrow-right"></i></span>
                 </a>
@@ -2089,7 +2131,7 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
                             <i class="<?php echo htmlspecialchars($ic_class); ?>"></i>
                             <?php endif; ?>
                         </span>
-                        <span class="nav-glass-rayon-label"><?php echo htmlspecialchars($g['nom']); ?></span>
+                        <span class="nav-glass-rayon-label"><?php echo htmlspecialchars(mb_strtoupper(mb_substr(mb_strtolower((string) $g['nom'], 'UTF-8'), 0, 1, 'UTF-8'), 'UTF-8') . mb_substr(mb_strtolower((string) $g['nom'], 'UTF-8'), 1, null, 'UTF-8')); ?></span>
                         <span class="nav-glass-rayon-arrow" aria-hidden="true"><i
                                 class="fa-solid fa-arrow-right"></i></span>
                     </a>
@@ -2113,21 +2155,6 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
             </a>
             <?php endif; ?>
         </div>
-    </div>
-    <div class="nav-sidebar-footer">
-        <button type="button" class="nav-sidebar-footer-btn" id="navContactOpenBtn" aria-haspopup="dialog"
-            aria-controls="navContactPanel" aria-expanded="false">
-            <i class="fa-solid fa-phone"></i>
-            <span>CONTACTEZ<br>NOUS</span>
-        </button>
-        <a href="/politique-confidentialite.php" class="nav-sidebar-footer-btn">
-            <i class="fa-solid fa-user-shield"></i>
-            <span>POLITIQUE<br>CONFIDENT.</span>
-        </a>
-        <a href="/conditions-utilisation.php" class="nav-sidebar-footer-btn">
-            <i class="fa-solid fa-file-contract"></i>
-            <span>CONDITIONS<br>D&rsquo;UTILIS.</span>
-        </a>
     </div>
 </aside>
 
@@ -2157,9 +2184,40 @@ if (defined('BOUTIQUE_ADMIN_ID') && (int) BOUTIQUE_ADMIN_ID > 0) {
     <div class="section1-left">
         <button type="button" class="toggle-categories-btn" id="navMenuToggle" aria-label="Ouvrir le menu">
             <i class="fa-solid fa-bars"></i>
-            <span>MENU</span>
+            <span class="nav-menu-label--mobile">MENU</span>
+            <span class="nav-menu-label--desktop" aria-hidden="true">Toutes</span>
         </button>
     </div>
+    <?php if (!empty($nav_megamenu)): ?>
+    <?php /* Ordinateur : rayons en ligne dans le bandeau (masqué sur tablette et mobile) */ ?>
+    <ul class="nav-mk-rayons" role="list">
+        <?php foreach ($nav_megamenu as $__mk): ?>
+        <?php $__mk_g = $__mk['general']; ?>
+        <li><a href="<?php echo htmlspecialchars(function_exists('nav_categorie_generale_href') ? nav_categorie_generale_href((int) $__mk_g['id']) : nav_categorie_href((int) $__mk_g['id']), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars(mb_convert_case(mb_strtolower((string) $__mk_g['nom'], 'UTF-8'), MB_CASE_TITLE, 'UTF-8'), ENT_QUOTES, 'UTF-8'); ?></a></li>
+        <?php endforeach; ?>
+    </ul>
+    <script>
+    /* Rayons : on n'affiche que ceux qui tiennent en entier (les autres restent dans « Toutes ») */
+    (function () {
+        var ul = document.querySelector('.nav-mk-rayons');
+        if (!ul) return;
+        var items = Array.prototype.slice.call(ul.children);
+        function fit() {
+            items.forEach(function (li) { li.hidden = false; });
+            /* Mobile / tablette : la bande défile, on garde tous les rayons */
+            if (!window.matchMedia('(min-width: 993px)').matches || getComputedStyle(ul).display === 'none') return;
+            for (var i = items.length - 1; i >= 0 && ul.scrollWidth > ul.clientWidth + 1; i--) {
+                items[i].hidden = true;
+            }
+        }
+        var t;
+        window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(fit, 60); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+        window.addEventListener('load', fit);
+        fit();
+    })();
+    </script>
+    <?php endif; ?>
     <?php if (isset($section1_mp_page_title) && trim((string) $section1_mp_page_title) !== ''): ?>
     <?php
     /* Vendeur connecté : accès à sa boutique ; sinon invitation à en ouvrir une */
@@ -2510,6 +2568,11 @@ document.addEventListener('DOMContentLoaded', function() {
         else openSidebarMenu();
     });
     if (overlay) overlay.addEventListener('click', closeSidebarMenu);
+    var sidebarClose = document.getElementById('navSidebarClose');
+    if (sidebarClose) sidebarClose.addEventListener('click', closeSidebarMenu);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) closeSidebarMenu();
+    });
 
     var contactLayer = document.getElementById('navContactLayer');
     var contactBackdrop = document.getElementById('navContactBackdrop');

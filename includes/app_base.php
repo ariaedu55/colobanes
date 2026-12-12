@@ -4,6 +4,8 @@
  */
 
 require_once __DIR__ . '/app_timezone.php';
+/* Page envoyée sans commentaires internes (voir includes/html_sortie_propre.php) */
+require_once __DIR__ . '/html_sortie_propre.php';
 
 if (!function_exists('get_app_base_path')) {
     function get_app_base_path(): string

@@ -226,7 +226,7 @@ function assistant_product_card(array $p): array
         'url' => app_url('/produit.php?id=' . (int) $p['id']),
         'boutique' => (string) ($p['vendeur_boutique_nom'] ?? ''),
         'categorie' => (string) ($p['categorie_nom'] ?? ''),
-        'en_stock' => ($p['statut'] ?? '') !== 'rupture_stock',
+        'en_stock' => true, // jamais « rupture » côté client : tout produit visible se commande
     ];
 }
 
@@ -359,6 +359,45 @@ function assistant_tool_search_products(array $a): array
         $ids = array_values(array_filter($ids, function ($id) use ($relevance) {
             return ($relevance[$id] ?? 0) > 0;
         }));
+    }
+
+    /* Recherche visuelle du rayon : même si un accessoire porte le mot (ex. « cagoule moto »),
+       on complète avec les véhicules trouvés sur les photos quand le résultat est faible.
+       Uniquement sans filtre prix/promo, avec cache 7 jours. */
+    $visionRows = [];
+    if ($query !== '' && !$promo_only && $prix_min === null && $prix_max === null) {
+        require_once __DIR__ . '/assistant_vision.php';
+        $visionGeneral = assistant_vision_general_category_id($query);
+        $weakResult = ($best === 0 || count($ids) < min(4, $limit));
+        if ($visionGeneral > 0 && $weakResult) {
+            $visionRows = assistant_vision_match_products($query, $visionGeneral, $limit);
+        }
+    }
+    if ($visionRows !== []) {
+        $existingRows = [];
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $existingRows[] = $rows[$id];
+            }
+        }
+        $mergedRows = [];
+        $seenIds = [];
+        foreach (array_merge($visionRows, $existingRows) as $row) {
+            $id = (int) ($row['id'] ?? 0);
+            if ($id <= 0 || isset($seenIds[$id])) {
+                continue;
+            }
+            $seenIds[$id] = true;
+            $mergedRows[] = $row;
+        }
+        $items = array_map('assistant_product_card', array_slice($mergedRows, 0, $limit));
+        return [
+            'items' => $items,
+            'total_found' => count($items),
+            'name_matched' => $best > 0,
+            'vision' => true,
+            'vision_augmented' => $best > 0,
+        ];
     }
 
     $items = [];
@@ -883,7 +922,9 @@ function assistant_local_reply(string $message, array $context = []): array
 
         if (!empty($found['items'])) {
             $n = $found['total_found'];
-            $res['reply'] = "J'ai trouvé **{$n} produit" . ($n > 1 ? 's' : '') . "** " . ($crit_txt !== '' ? "pour {$crit_txt}" : '')
+            $res['reply'] = (!empty($found['vision'])
+                    ? "J'ai parcouru les photos du rayon et trouvé **{$n} produit" . ($n > 1 ? 's' : '') . "** qui correspondent"
+                    : "J'ai trouvé **{$n} produit" . ($n > 1 ? 's' : '') . "** " . ($crit_txt !== '' ? "pour {$crit_txt}" : ''))
                 . ($s['tri'] === 'prix_asc' ? ', du moins cher au plus cher' : ($s['tri'] === 'prix_desc' ? ', du plus cher au moins cher' : '')) . ' :';
             $res['products'] = $found['items'];
             if ($s['query'] !== '') {
@@ -1018,7 +1059,6 @@ function assistant_gemini_call(array $payload): ?array
     curl_setopt_array($ch, $opts);
     $body = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $code !== 200) {
         error_log('[assistant] Gemini HTTP ' . $code . ' ' . substr((string) $body, 0, 300));
         return null;

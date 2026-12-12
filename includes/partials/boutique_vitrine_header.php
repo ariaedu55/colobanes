@@ -70,6 +70,12 @@ if (file_exists(__DIR__ . '/../../models/model_vendeur_certification.php')) {
     }
 }
 
+// Lieu affiché sous le nom (ville / région)
+$bv_lieu = trim((string) ($bv['boutique_region'] ?? ''));
+if ($bv_lieu === '' && function_exists('boutique_adresse_publique')) {
+    $bv_lieu = trim((string) boutique_adresse_publique($bv));
+}
+
 // Onglets
 $bv_script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
 // Pas d'onglet « Contact » : le bouton « Contacter » de l'en-tête y mène déjà.
@@ -129,17 +135,19 @@ $bv_compte_label = !empty($nav_compte_logged) ? 'Mon compte' : 'Se connecter';
     </div>
 </div>
 
-<header class="bv-header" aria-label="<?php echo htmlspecialchars('Boutique ' . $bv_nom, ENT_QUOTES, 'UTF-8'); ?>">
-    <div class="bv-cover<?php echo $bv_cover_url !== '' ? ' bv-cover--photo' : ''; ?>" aria-hidden="true">
+<header class="bv-header<?php echo $bv_cover_url !== '' ? ' bv-header--photo' : ''; ?>" aria-label="<?php echo htmlspecialchars('Boutique ' . $bv_nom, ENT_QUOTES, 'UTF-8'); ?>">
+    <div class="bv-cover" aria-hidden="true">
         <?php if ($bv_cover_url !== ''): ?>
         <img class="bv-cover__img" src="<?php echo htmlspecialchars($bv_cover_url, ENT_QUOTES, 'UTF-8'); ?>" alt="" width="1200" height="320">
+        <?php else: ?>
+        <span class="bv-cover__mark"><?php echo htmlspecialchars($bv_nom, ENT_QUOTES, 'UTF-8'); ?></span>
         <?php endif; ?>
     </div>
 
     <div class="bv-identity">
         <div class="bv-identity__logo">
             <?php if ($bv_logo_url !== ''): ?>
-            <img src="<?php echo htmlspecialchars($bv_logo_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars('Logo ' . $bv_nom, ENT_QUOTES, 'UTF-8'); ?>" width="96" height="96">
+            <img src="<?php echo htmlspecialchars($bv_logo_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars('Logo ' . $bv_nom, ENT_QUOTES, 'UTF-8'); ?>" width="112" height="112">
             <?php else: ?>
             <span><?php echo htmlspecialchars($bv_initial, ENT_QUOTES, 'UTF-8'); ?></span>
             <?php endif; ?>
@@ -152,12 +160,21 @@ $bv_compte_label = !empty($nav_compte_logged) ? 'Mon compte' : 'Se connecter';
                 <span class="bv-identity__cert" title="Boutique certifiée"><i class="fas fa-circle-check" aria-hidden="true"></i><span class="visually-hidden">Boutique certifiée</span></span>
                 <?php endif; ?>
             </h1>
-            <ul class="bv-identity__meta">
-                <li><strong><?php echo number_format($bv_nb_produits, 0, ',', ' '); ?></strong> produit<?php echo $bv_nb_produits > 1 ? 's' : ''; ?></li>
-                <li><strong><?php echo number_format($bv_nb_abonnes, 0, ',', ' '); ?></strong> abonné<?php echo $bv_nb_abonnes > 1 ? 's' : ''; ?></li>
+            <ul class="bv-identity__chips">
+                <?php if ($bv_lieu !== ''): ?>
+                <li><i class="fas fa-location-dot" aria-hidden="true"></i><span><?php echo htmlspecialchars($bv_lieu, ENT_QUOTES, 'UTF-8'); ?></span></li>
+                <?php endif; ?>
+                <?php if (!empty($bv_cert)): ?>
+                <li class="is-cert"><i class="fas fa-shield-halved" aria-hidden="true"></i><span>Boutique certifiée</span></li>
+                <?php endif; ?>
+                <li><i class="fas fa-store" aria-hidden="true"></i><span>Boutique sur COLObanes</span></li>
             </ul>
         </div>
 
+        <dl class="bv-identity__stats">
+            <div><dt>Produit<?php echo $bv_nb_produits > 1 ? 's' : ''; ?></dt><dd><?php echo number_format($bv_nb_produits, 0, ',', ' '); ?></dd></div>
+            <div><dt>Abonné<?php echo $bv_nb_abonnes > 1 ? 's' : ''; ?></dt><dd><?php echo number_format($bv_nb_abonnes, 0, ',', ' '); ?></dd></div>
+        </dl>
         <div class="bv-identity__actions">
             <?php /* Vitrine publique en lecture seule : aucun lien de modification, même pour le vendeur.
                      Le vendeur ne peut pas suivre sa propre boutique : il voit seulement Contacter / Partager. */ ?>
@@ -187,8 +204,10 @@ $bv_compte_label = !empty($nav_compte_logged) ? 'Mon compte' : 'Se connecter';
             </button>
         </div>
     </div>
+</header>
 
-    <div class="bv-toolbar">
+<div class="bv-toolbar">
+    <div class="bv-toolbar__inner">
         <?php /* <div role="navigation"> : les styles legacy « nav { … } » de nabare.css passeraient les onglets en colonne */ ?>
         <div class="bv-tabs" role="navigation" aria-label="Rubriques de la boutique">
             <?php foreach ($bv_tabs as $bv_file => $bv_tab): ?>
@@ -208,4 +227,4 @@ $bv_compte_label = !empty($nav_compte_logged) ? 'Mon compte' : 'Se connecter';
                 placeholder="<?php echo htmlspecialchars('Rechercher dans ' . $bv_nom, ENT_QUOTES, 'UTF-8'); ?>" aria-label="Rechercher dans la boutique">
         </form>
     </div>
-</header>
+</div>

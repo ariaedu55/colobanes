@@ -79,10 +79,10 @@ return [
         'links' => [['Catalogue', '/produits.php']],
     ],
     [
-        'id' => 'stock', 'title' => 'Disponibilité et rupture de stock', 'audience' => 'client',
+        'id' => 'stock', 'title' => 'Disponibilité des produits', 'audience' => 'client',
         'keywords' => ['rupture', 'rupture de stock', 'en stock', 'plus disponible', 'epuise', 'reapprovisionnement', 'quantite disponible'],
         'questions' => ['le produit est en rupture', 'quand sera t il de nouveau disponible', 'est ce que c est en stock', 'il en reste combien'],
-        'answer' => "La quantité disponible est indiquée sur la fiche. Un produit en **rupture de stock** ne peut pas être commandé pour l’instant : touchez le **cœur** pour le garder en favori, ou écrivez au vendeur pour savoir quand il revient.",
+        'answer' => "La quantité disponible est indiquée sur la fiche. Tous les produits affichés peuvent être commandés ; le vendeur confirme ensuite la disponibilité. Une question sur un article ? Touchez le **cœur** pour le garder en favori, ou écrivez au vendeur.",
         'links' => [['Mes favoris', '/user/favoris.php']],
     ],
     [

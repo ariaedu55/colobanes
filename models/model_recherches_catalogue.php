@@ -14,6 +14,11 @@ function recherches_catalogue_ensure_table()
     if ($ok === true) {
         return true;
     }
+    require_once __DIR__ . '/../includes/schema_runtime_cache.php';
+    if (schema_runtime_module_ready('recherches_catalogue')) {
+        $ok = true;
+        return true;
+    }
     global $db;
     if (!$db) {
         $ok = false;
@@ -29,6 +34,7 @@ function recherches_catalogue_ensure_table()
             KEY `idx_date_recherche` (`date_recherche`),
             KEY `idx_terme` (`terme`(191))
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        schema_runtime_mark_module_ready('recherches_catalogue');
         $ok = true;
         return true;
     } catch (PDOException $e) {

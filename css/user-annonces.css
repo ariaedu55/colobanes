@@ -354,3 +354,20 @@
     align-items: flex-start;
   }
 }
+
+/* Bouton WhatsApp d'une annonce (le numéro n'est jamais affiché) */
+.an-btn--whatsapp {
+  margin-top: 14px;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.3);
+}
+
+.an-btn--whatsapp:hover {
+  background: #1ebe5a;
+  color: #fff;
+}
+
+.an-btn--whatsapp .fa-whatsapp {
+  font-size: 1.15em;
+}

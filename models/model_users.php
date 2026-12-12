@@ -362,11 +362,13 @@ function create_user($nom, $prenom, $email, $telephone, $password_hash, &$creati
         $email_bind = trim((string) $email);
     }
 
-    $tel_digits = users_normalize_phone_digits($telephone);
-    if ($tel_digits === '') {
+    /* Compte créé par e-mail (code de vérification) : pas de téléphone */
+    $tel_digits = users_normalize_phone_digits((string) $telephone);
+    if ($tel_digits === '' && ($telephone !== null || $email_bind === null)) {
         $creation_error = 'Numéro de téléphone invalide après normalisation.';
         return false;
     }
+    /* Colonne obligatoire : vide pour un compte e-mail (aucune connexion par téléphone possible) */
 
     try {
         $stmt = $db->prepare("

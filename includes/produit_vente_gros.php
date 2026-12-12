@@ -196,6 +196,12 @@ function vente_gros_produits_accueil(int $limit = 12): array
         return [];
     }
     try {
+        /* Même filtre pays / région que le reste du catalogue : un produit en gros n'apparaît
+           que dans le pays (et la région) de sa boutique */
+        if (!function_exists('produits_region_sql_with_alias')) {
+            require_once __DIR__ . '/../models/model_produits.php';
+        }
+        $rf = function_exists('produits_region_sql_with_alias') ? produits_region_sql_with_alias(null) : ['sql' => ''];
         $st = $db->prepare("
             SELECT p.id, p.nom, p.prix, p.prix_promotion, p.stock, p.image_principale, p.unite,
                    p.gros_paliers, p.gros_uniquement, a.boutique_nom
@@ -203,10 +209,14 @@ function vente_gros_produits_accueil(int $limit = 12): array
             LEFT JOIN admin a ON a.id = p.admin_id
             WHERE p.statut = 'actif' AND (p.stock IS NULL OR p.stock > 0)
               AND p.gros_paliers IS NOT NULL AND p.gros_paliers <> '' AND p.gros_paliers <> '[]'
+              " . ($rf['sql'] ?? '') . "
             ORDER BY p.date_modification DESC, p.date_creation DESC
             LIMIT :lim
         ");
         $st->bindValue(':lim', max(1, $limit), PDO::PARAM_INT);
+        if (function_exists('produits_bind_region_stmt')) {
+            produits_bind_region_stmt($st, null);
+        }
         $st->execute();
         return array_values(array_filter($st->fetchAll(PDO::FETCH_ASSOC) ?: [], 'vente_gros_actif'));
     } catch (PDOException $e) {

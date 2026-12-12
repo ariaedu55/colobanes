@@ -79,7 +79,7 @@ $fmt_fcfa = static function ($n) {
                 <div class="sa-dash-kpi-card__body">
                     <span class="sa-dash-kpi-card__label">Produits en catalogue</span>
                     <span class="sa-dash-kpi-card__value"><?php echo (int) $kpis['nb_produits_catalogue']; ?></span>
-                    <span class="sa-dash-kpi-card__hint">Visibles pour les clients (actifs ou en rupture, vendeurs)</span>
+                    <span class="sa-dash-kpi-card__hint">Visibles pour les clients (actifs ou stock à 0, vendeurs)</span>
                 </div>
             </article>
         </section>

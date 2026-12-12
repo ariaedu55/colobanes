@@ -415,51 +415,7 @@ body.boutique-vitrine .carousel-produits-outer {
   box-sizing: border-box;
 }
 
-body.boutique-vitrine .carousel-produits-outer .mp-grid,
-body.boutique-vitrine .section00 .mp-grid,
-body.boutique-vitrine .produit_vedetes .mp-grid {
-  display: flex !important;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  align-content: flex-start;
-  gap: clamp(12px, 2vw, 18px);
-  width: 100%;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding: clamp(0.5rem, 1.5vw, 1rem) 0;
-  box-sizing: border-box;
-}
-
-body.boutique-vitrine .carousel-produits-outer .mp-grid > .mp-card,
-body.boutique-vitrine .section00 .mp-grid > .mp-card,
-body.boutique-vitrine .produit_vedetes .mp-grid > .mp-card {
-  flex: 0 1 280px;
-  width: 280px;
-  max-width: 280px;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-@media (max-width: 768px) {
-  body.boutique-vitrine .carousel-produits-outer .mp-grid,
-  body.boutique-vitrine .section00 .mp-grid,
-  body.boutique-vitrine .produit_vedetes .mp-grid {
-    justify-content: flex-start;
-    gap: 10px;
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  body.boutique-vitrine .carousel-produits-outer .mp-grid > .mp-card,
-  body.boutique-vitrine .section00 .mp-grid > .mp-card,
-  body.boutique-vitrine .produit_vedetes .mp-grid > .mp-card {
-    flex: 0 0 calc(50% - 5px);
-    width: calc(50% - 5px);
-    max-width: calc(50% - 5px);
-  }
-}
+/* Grille des cartes produits : voir css/boutique-vitrine-v2.css (section « Cartes produits »). */
 
 @media (prefers-reduced-motion: reduce) {
   body.boutique-vitrine .boutique-top-cat-card__link,

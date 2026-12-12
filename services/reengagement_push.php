@@ -377,7 +377,6 @@ function reengagement_send_parallel(string $access_token, string $project_id, ar
                     ? 'invalid' : 'error';
             }
             curl_multi_remove_handle($mh, $ch);
-            curl_close($ch);
         }
         curl_multi_close($mh);
     }

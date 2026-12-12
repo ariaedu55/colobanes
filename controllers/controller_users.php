@@ -20,34 +20,8 @@ if (file_exists(__DIR__ . '/../models/model_super_admin.php')) {
 }
 
 /**
- * Authentifie un super administrateur (table super_admin) par email + mot de passe.
- *
- * @return array|false
- */
-function unified_try_super_admin_by_email_password($email, $password)
-{
-    if (!function_exists('get_super_admin_by_email')) {
-        return false;
-    }
-    $email = trim((string) $email);
-    $password = (string) $password;
-    if ($email === '' || $password === '') {
-        return false;
-    }
-    $row = get_super_admin_by_email($email);
-    if (!$row || ($row['statut'] ?? '') !== 'actif') {
-        return false;
-    }
-    if (!password_verify($password, (string) ($row['password'] ?? ''))) {
-        return false;
-    }
-    securite_mdp_rehash_si_besoin('super_admin', (int) $row['id'], $password, (string) $row['password']);
-    return $row;
-}
-
-/**
- * Connexion unifiée : vérifie admin puis users.
- * Permet aux admins de se connecter depuis la page user/connexion.php.
+ * Connexion par numéro + mot de passe (clients, vendeurs, collaborateurs).
+ * Les administrateurs se connectent avec leur e-mail et un code reçu par e-mail.
  * @return array ['success' => bool, 'message' => string, 'type' => 'super_admin'|'admin'|'user'|null, 'super_admin' => array|null, 'admin' => array|null, 'user' => array|null, 'vendeur_collaborateur' => array|null]
  */
 function process_unified_login() {
@@ -65,79 +39,12 @@ function process_unified_login() {
         }
     }
 
-    $login_mode = isset($_POST['login_mode']) ? trim((string) $_POST['login_mode']) : 'email';
-    if ($login_mode === 'phone') {
-        return process_unified_phone_login();
+    /* Formulaire classique : numéro + mot de passe uniquement.
+       L'e-mail (clients, vendeurs, administrateurs) passe par un code reçu par e-mail (api/auth_code_email.php). */
+    if (($_POST['login_mode'] ?? '') !== 'phone') {
+        return ['success' => false, 'message' => 'Connectez-vous avec votre numéro, ou avec votre e-mail et le code reçu.', 'type' => null, 'super_admin' => null, 'admin' => null, 'user' => null, 'vendeur_collaborateur' => null];
     }
-
-    $email = isset($_POST['email']) ? trim($_POST['email']) : '';
-    $password = isset($_POST['password']) ? $_POST['password'] : '';
-    $accepte_conditions = isset($_POST['accepte_conditions']) && $_POST['accepte_conditions'] == '1';
-
-    if (empty($email)) {
-        $errors[] = 'L\'email est obligatoire.';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'L\'email n\'est pas valide.';
-    }
-    if (empty($password)) {
-        $errors[] = 'Le mot de passe est obligatoire.';
-    }
-
-    if (!empty($errors)) {
-        return ['success' => false, 'message' => implode('<br>', $errors), 'type' => null, 'super_admin' => null, 'admin' => null, 'user' => null, 'vendeur_collaborateur' => null];
-    }
-
-    /* Super admin : uniquement depuis choix-connexion.php (seule page qui définit AUTH_SUPER_ADMIN_LOGIN_PAGE) */
-    $super_admin = defined('AUTH_SUPER_ADMIN_LOGIN_PAGE') ? unified_try_super_admin_by_email_password($email, $password) : false;
-    if ($super_admin) {
-        login_attempt_clear();
-        return [
-            'success' => true,
-            'message' => 'Connexion réussie !',
-            'type' => 'super_admin',
-            'super_admin' => $super_admin,
-            'admin' => null,
-            'user' => null,
-            'vendeur_collaborateur' => null,
-        ];
-    }
-
-    // 1. Vérifier la table admin
-    $admin = get_admin_by_email($email);
-    if ($admin && $admin['statut'] === 'actif' && password_verify($password, $admin['password'])) {
-        securite_mdp_rehash_si_besoin('admin', (int) $admin['id'], $password, (string) $admin['password']);
-        login_attempt_clear();
-        update_admin_last_login($admin['id']);
-        return ['success' => true, 'message' => 'Connexion réussie !', 'type' => 'admin', 'super_admin' => null, 'admin' => $admin, 'user' => null, 'vendeur_collaborateur' => null];
-    }
-
-    // 2. Sinon vérifier la table users
-    $user = get_user_by_email($email);
-    if ($user) {
-        if ($user['statut'] !== 'actif') {
-            return login_failure_result_array('Email ou mot de passe incorrect.');
-        }
-        if (!$accepte_conditions) {
-            return [
-                'success' => false,
-                'message' => 'Vous devez accepter les conditions d\'utilisation pour vous connecter.',
-                'type' => null,
-                'admin' => null,
-                'user' => null,
-                'super_admin' => null,
-                'vendeur_collaborateur' => null,
-            ];
-        }
-        if (password_verify($password, $user['password'])) {
-            securite_mdp_rehash_si_besoin('users', (int) $user['id'], $password, (string) $user['password']);
-            login_attempt_clear();
-            update_user_accepte_conditions($user['id'], true);
-            return ['success' => true, 'message' => 'Connexion réussie !', 'type' => 'user', 'super_admin' => null, 'admin' => null, 'user' => $user, 'vendeur_collaborateur' => null];
-        }
-        return login_failure_result_array('Email ou mot de passe incorrect.');
-    }
-
-    return login_failure_result_array('Email ou mot de passe incorrect.');
+    return process_unified_phone_login();
 }
 
 /**
@@ -229,38 +136,50 @@ function process_unified_phone_login() {
 }
 
 /**
- * Traite l'inscription d'un nouvel utilisateur
- * @return array Tableau avec 'success' (bool) et 'message' (string)
+ * Traite l'inscription d'un nouvel utilisateur.
+ * Mode « telephone » (formulaire) : nom, prénom, téléphone, code PIN.
+ * Mode « email » (après vérification du code reçu par e-mail) : nom, prénom, e-mail — pas de mot de passe.
+ *
+ * @param array|null $donnees champs à utiliser à la place de $_POST (mode e-mail)
+ * @param bool $valider_seulement true = contrôles seulement, sans créer le compte
+ * @return array Tableau avec 'success' (bool), 'message' (string) et 'user_id' (int) si créé
  */
-function process_user_inscription() {
+function process_user_inscription($donnees = null, $mode = 'telephone', $valider_seulement = false) {
     $errors = [];
     $success = false;
     $message = '';
-    
+    $par_email = $mode === 'email';
+
     // Vérifier si le formulaire a été soumis
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    if ($donnees === null && $_SERVER['REQUEST_METHOD'] !== 'POST') {
         return ['success' => false, 'message' => ''];
     }
-    
-    // Récupération et validation des données
-    $nom = isset($_POST['nom']) ? trim($_POST['nom']) : '';
-    $email_raw = isset($_POST['email']) ? trim((string) $_POST['email']) : '';
-    $email = $email_raw;
-    $telephone_raw = isset($_POST['telephone']) ? trim($_POST['telephone']) : '';
-    $telephone_digits = users_normalize_phone_digits($telephone_raw);
-    $pin = isset($_POST['pin']) ? (string) $_POST['pin'] : '';
-    $pin_confirm = isset($_POST['pin_confirm']) ? (string) $_POST['pin_confirm'] : '';
-    $prenom = '';
+    $src = is_array($donnees) ? $donnees : $_POST;
 
-    // Validation du nom
+    // Récupération et validation des données
+    $nom = isset($src['nom']) ? trim((string) $src['nom']) : '';
+    $prenom = isset($src['prenom']) ? trim((string) $src['prenom']) : '';
+    $email_raw = isset($src['email']) ? trim((string) $src['email']) : '';
+    $email = $email_raw;
+    $telephone_raw = $par_email ? '' : (isset($src['telephone']) ? trim((string) $src['telephone']) : '');
+    $telephone_digits = users_normalize_phone_digits($telephone_raw);
+    $pin = isset($src['pin']) ? (string) $src['pin'] : '';
+    $pin_confirm = isset($src['pin_confirm']) ? (string) $src['pin_confirm'] : '';
+
+    // Validation du prénom et du nom
+    if ($prenom === '') {
+        $errors[] = 'Le prénom est obligatoire.';
+    }
     if (empty($nom)) {
         $errors[] = 'Le nom est obligatoire.';
     } elseif (strlen($nom) < 2) {
         $errors[] = 'Le nom doit contenir au moins 2 caractères.';
     }
 
-    // Email facultatif
-    if ($email !== '') {
+    // E-mail : obligatoire en mode e-mail (c'est l'identifiant de connexion)
+    if ($par_email && $email === '') {
+        $errors[] = 'L\'adresse e-mail est obligatoire.';
+    } elseif ($email !== '') {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'L\'email n\'est pas valide.';
         } elseif (user_email_exists($email)) {
@@ -268,28 +187,40 @@ function process_user_inscription() {
         }
     }
 
-    // Validation du téléphone (normalisation internationale → chiffres)
-    if ($telephone_raw === '' || $telephone_digits === '') {
-        $errors[] = 'Le téléphone est obligatoire.';
-    } elseif (strlen($telephone_digits) < 8) {
-        $errors[] = 'Le numéro de téléphone semble incomplet (trop peu de chiffres).';
-    } elseif (get_user_by_telephone($telephone_digits)) {
-        $errors[] = 'Ce numéro de téléphone est déjà enregistré.';
+    if (!$par_email) {
+        // Validation du téléphone (normalisation internationale → chiffres)
+        if ($telephone_raw === '' || $telephone_digits === '') {
+            $errors[] = 'Le téléphone est obligatoire.';
+        } elseif (strlen($telephone_digits) < 8) {
+            $errors[] = 'Le numéro de téléphone semble incomplet (trop peu de chiffres).';
+        } elseif (get_user_by_telephone($telephone_digits)) {
+            $errors[] = 'Ce numéro de téléphone est déjà enregistré.';
+        }
+
+        // Code PIN à 6 chiffres (remplace le mot de passe)
+        if ($pin === '' || $pin_confirm === '') {
+            $errors[] = 'Le mot de passe et sa confirmation sont obligatoires.';
+        } elseif (!preg_match('/^\d{6}$/', $pin)) {
+            $errors[] = 'Le mot de passe doit comporter exactement 6 chiffres.';
+        } elseif ($pin !== $pin_confirm) {
+            $errors[] = 'Les deux saisies du mot de passe ne correspondent pas.';
+        }
     }
 
-    // Code PIN à 6 chiffres (remplace le mot de passe)
-    if ($pin === '' || $pin_confirm === '') {
-        $errors[] = 'Le code PIN et sa confirmation sont obligatoires.';
-    } elseif (!preg_match('/^\d{6}$/', $pin)) {
-        $errors[] = 'Le code PIN doit comporter exactement 6 chiffres.';
-    } elseif ($pin !== $pin_confirm) {
-        $errors[] = 'Les deux saisies du code PIN ne correspondent pas.';
+    if ($valider_seulement) {
+        return empty($errors)
+            ? ['success' => true, 'message' => '']
+            : ['success' => false, 'message' => implode("\n", $errors)];
     }
 
     // Si aucune erreur, procéder à l'inscription
     if (empty($errors)) {
-        $password_hash = securite_mdp_hash($pin);
+        /* Compte e-mail : secret aléatoire jamais communiqué (connexion par code reçu par e-mail) */
+        $password_hash = securite_mdp_hash($par_email ? bin2hex(random_bytes(16)) : $pin);
         $email_db = $email !== '' ? $email : null;
+        if ($par_email) {
+            $telephone_digits = null;
+        }
 
         $creation_err = null;
         $user_id = create_user($nom, $prenom, $email_db, $telephone_digits, $password_hash, $creation_err);
@@ -297,9 +228,9 @@ function process_user_inscription() {
         if ($user_id) {
             try {
                 require_once __DIR__ . '/../includes/geo_location_service.php';
-                $geo_lat = geo_parse_coord($_POST['insc_geo_lat'] ?? null);
-                $geo_lng = geo_parse_coord($_POST['insc_geo_lng'] ?? null);
-                $geo_precision = geo_parse_precision($_POST['insc_geo_precision'] ?? null);
+                $geo_lat = geo_parse_coord($src['insc_geo_lat'] ?? null);
+                $geo_lng = geo_parse_coord($src['insc_geo_lng'] ?? null);
+                $geo_precision = geo_parse_precision($src['insc_geo_precision'] ?? null);
                 if (geo_coords_valid($geo_lat, $geo_lng)) {
                     geo_save_user_last_location((int) $user_id, $geo_lat, $geo_lng, $geo_precision);
                 }
@@ -317,7 +248,7 @@ function process_user_inscription() {
     
     // Retourner le résultat
     if ($success) {
-        return ['success' => true, 'message' => $message];
+        return ['success' => true, 'message' => $message, 'user_id' => (int) $user_id];
     } else {
         $message = !empty($errors) ? implode("\n", $errors) : 'Une erreur est survenue.';
         return ['success' => false, 'message' => $message];

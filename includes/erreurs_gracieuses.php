@@ -49,7 +49,7 @@ function erreurs_gracieuses_repondre(int $code = 500, string $titre = 'Petit sou
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . $t . ' — COLObanes</title><meta name="robots" content="noindex">'
         . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6fa;color:#101828}'
-        . '.c{max-width:420px;text-align:center;background:#fff;border:1px solid #e4e7ec;border-radius:20px;padding:32px 24px}'
+        . '.c{box-sizing:border-box;width:100%;max-width:420px;min-width:0;text-align:center;background:#fff;border:1px solid #e4e7ec;border-radius:20px;padding:32px 24px}'
         . '.l{font-size:26px;font-weight:800;color:#3564a6;margin:0 0 18px}.l span{color:#ff6b35}'
         . 'h1{font-size:20px;margin:0 0 8px}p{margin:0 0 22px;color:#475467;line-height:1.5}'
         . '.b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}'

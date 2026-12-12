@@ -68,7 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['boutique_branding_sav
                 $finfo = finfo_open(FILEINFO_MIME_TYPE);
                 $mime = $finfo ? finfo_file($finfo, $f['tmp_name']) : '';
                 if ($finfo) {
-                    finfo_close($finfo);
                 }
                 if (!in_array($mime, $allowed, true)) {
                     $error_message = 'Logo : formats acceptés JPEG, PNG, GIF, WebP.';
@@ -82,6 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['boutique_branding_sav
                     $fname = 'v_' . $admin_id . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
                     $dest  = $dir . $fname;
                     if (move_uploaded_file($f['tmp_name'], $dest)) {
+                        require_once __DIR__ . '/../includes/image_optimizer.php';
+                        image_optimizer_create_missing_variants($dest, ['sm' => 200, 'md' => 400]);
                         if ($current_logo !== '') {
                             $old = __DIR__ . '/../upload/' . str_replace('\\', '/', $current_logo);
                             if (is_file($old)) { @unlink($old); }
@@ -110,7 +111,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['boutique_branding_sav
                 $finfo = finfo_open(FILEINFO_MIME_TYPE);
                 $mime = $finfo ? finfo_file($finfo, $f['tmp_name']) : '';
                 if ($finfo) {
-                    finfo_close($finfo);
                 }
                 if (!in_array($mime, $allowed, true)) {
                     $error_message = 'Couverture : formats acceptés JPEG, PNG, GIF, WebP.';

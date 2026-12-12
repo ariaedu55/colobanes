@@ -1790,3 +1790,106 @@ button.nav-sidebar-footer-btn {
   color: var(--couleur-dominante, #3564a6);
   border-color: rgba(53, 100, 166, 0.12);
 }
+
+/* ---- Barre d'accueil : marque « Global Marketplace » + « Créer ma boutique » ---- */
+.s1-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-width: 0;
+}
+.s1-hero__title.section1-page-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.s1-hero__brand {
+  font-size: clamp(18px, 1.9vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--couleur-dominante, #3564a6);
+}
+.s1-hero__tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-promo, #ff6b35);
+}
+.s1-hero__pitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px solid #e4e7ec;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #475467;
+  white-space: nowrap;
+}
+.s1-hero__pitch i {
+  color: var(--couleur-dominante, #3564a6);
+}
+.s1-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ff8a3d, #f06a1d);
+  box-shadow: 0 6px 16px rgba(240, 106, 29, 0.28);
+  color: #fff;
+  font-family: var(--font-titres, "Poppins", sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.s1-hero__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(240, 106, 29, 0.34);
+  color: #fff;
+}
+.s1-hero__cta small {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* Écran moyen : on garde la marque et le bouton */
+@media (max-width: 1360px) {
+  .s1-hero__pitch {
+    display: none;
+  }
+}
+
+/* Stabilité de mise en page : la barre principale ne doit pas passer à la ligne
+   quand la police se charge ou que le titre s'élargit (évite un CLS de ~0.68). */
+@media (min-width: 993px) {
+  .section1 {
+    flex-wrap: nowrap;
+  }
+  .section1-center {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .section1-right {
+    flex-shrink: 0;
+  }
+  .s1-hero {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+}

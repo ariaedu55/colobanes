@@ -662,3 +662,110 @@
     padding: 12px 0px !important;
   }
 }
+
+/* ================= Bouton panier rond accroché à la photo =================
+   Partagé par toutes les cartes produits (includes/partials/cart_fab_form.php).
+   La carte porte « cfab-host » ; la photo est carrée, en haut de la carte.
+   --cfab-pad   : padding de la carte (100cqw = largeur de son contenu) ;
+   --cfab-inset : marge de la photo à l'intérieur de ce contenu.
+   Le bouton se pose dans le coin bas droit de la photo, quelle que soit la largeur de la carte (unités cqw). */
+.cfab-host {
+  position: relative;
+  container-type: inline-size;
+  --cfab-pad: 0px;
+  --cfab-inset: 0px;
+  --cfab-size: clamp(34px, 24cqw, 48px);
+  --cfab-gap: clamp(6px, 5cqw, 10px);
+}
+
+.cfab-form {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--cfab-pad) + 100cqw - var(--cfab-inset) - var(--cfab-size) - var(--cfab-gap));
+  right: calc(var(--cfab-pad) + var(--cfab-inset) + var(--cfab-gap));
+  margin: 0;
+  padding: 0;
+}
+
+.cfab {
+  display: grid;
+  place-items: center;
+  width: var(--cfab-size);
+  height: var(--cfab-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff6b35;
+  color: #fff;
+  font-size: calc(var(--cfab-size) * 0.38);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -8px rgba(255, 107, 53, 0.85);
+  transition: transform 0.25s cubic-bezier(.2, .7, .2, 1), background-color 0.2s ease;
+}
+
+.cfab i {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.cfab:hover {
+  background: #0f172a;
+  transform: scale(1.08);
+}
+
+.cfab:active {
+  transform: scale(0.94);
+}
+
+.cfab:focus-visible {
+  outline: 3px solid rgba(255, 107, 53, 0.45);
+  outline-offset: 2px;
+}
+
+/* Marges de la photo selon le type de carte */
+.mp-new-card.cfab-host { --cfab-pad: 10px; }
+.mp-top-host { --cfab-inset: 8px; }
+.mp-gros-host { --cfab-inset: 1px; }
+
+/* Cartes entièrement cliquables (Top des ventes, Vente en gros) : l'enveloppe prend la place de la carte */
+.mp-top-host {
+  flex: 0 0 188px;
+  width: 188px;
+  scroll-snap-align: start;
+}
+
+.mp-gros-host {
+  flex: 0 0 196px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.mp-gros-host > .mp-gros-card {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.gros-grid .mp-gros-host {
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .mp-gros-host {
+    flex-basis: 150px;
+  }
+
+  .mp-top-host {
+    flex-basis: 150px;
+    width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfab {
+    transition: none;
+  }
+}

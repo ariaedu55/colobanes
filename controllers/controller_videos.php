@@ -322,7 +322,6 @@ function upload_video_file($file)
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $detected_mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
     if ($finfo) {
-        finfo_close($finfo);
     }
     $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     if ($extension === '' && isset($allowed_mimes[$detected_mime])) {

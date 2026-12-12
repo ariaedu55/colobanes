@@ -133,7 +133,7 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
 require_once __DIR__ . '/includes/site_url.php';
 require_once __DIR__ . '/includes/site_brand.php';
 $base = get_site_base_url();
-$seo_title = $categorie_nom . ' — catalogue ' . SITE_BRAND_NAME . ' | Marketplace Sénégal';
+$seo_title = $categorie_nom . ' — catalogue ' . SITE_BRAND_NAME . ' | Global Marketplace';
 if ($generale_row) {
     $desc_cat = !empty($generale_row['description'])
         ? strip_tags((string) $generale_row['description'])
@@ -148,7 +148,7 @@ if ($generale_row) {
 } else {
     $desc_cat = !empty($categorie['description'])
         ? strip_tags((string) $categorie['description'])
-        : 'Catégorie « ' . $categorie_nom . ' » sur ' . SITE_BRAND_NAME . ', marketplace multi-boutiques au Sénégal.';
+        : 'Catégorie « ' . $categorie_nom . ' » sur ' . SITE_BRAND_NAME . ', marketplace global multi-boutiques.';
     $seo_canonical = $base . '/categorie.php?id=' . (int) $categorie_id;
 }
 $seo_description = mb_substr($desc_cat, 0, 160);
@@ -216,6 +216,48 @@ $seo_keywords = site_brand_seo_keywords_default() . ', ' . $categorie_nom . ', c
             <h1 class="cp-sr-title"><?php echo htmlspecialchars($cp_sub_nom !== '' ? $cp_sub_nom : $categorie_nom); ?></h1>
 
             <?php if ($generale_id > 0 && !empty($sous_categories_rayon)): ?>
+            <?php
+            /* Vignettes de secours : photo du produit le plus récent de chaque sous-catégorie,
+               puis l'image du rayon — aucune vignette ne doit rester vide (fichier absent en ligne, image non renseignée). */
+            $cp_sub_prod_img = [];
+            $cp_rayon_img = '';
+            try {
+                global $db;
+                $cp_sids = array_values(array_filter(array_map(static function ($r) { return (int) ($r['id'] ?? 0); }, $sous_categories_rayon)));
+                if ($cp_sids && isset($db) && $db instanceof PDO) {
+                    $ph = implode(',', array_fill(0, count($cp_sids), '?'));
+                    $sql_src = "SELECT categorie_id AS cid, id AS pid FROM produits WHERE categorie_id IN ($ph)";
+                    $params = $cp_sids;
+                    require_once __DIR__ . '/models/model_produits_sous_categories.php';
+                    if (function_exists('produits_sous_categories_table_exists') && produits_sous_categories_table_exists()) {
+                        $sql_src .= " UNION SELECT categorie_id, produit_id FROM produits_sous_categories WHERE categorie_id IN ($ph)";
+                        $params = array_merge($params, $cp_sids);
+                    }
+                    $st = $db->prepare("SELECT x.cid, p.image_principale FROM ($sql_src) x JOIN produits p ON p.id = x.pid
+                        WHERE p.statut IN ('actif','rupture_stock') AND p.image_principale IS NOT NULL AND p.image_principale <> ''
+                        ORDER BY p.id DESC");
+                    $st->execute($params);
+                    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                        $cid = (int) $r['cid'];
+                        if (!isset($cp_sub_prod_img[$cid])) {
+                            $cp_sub_prod_img[$cid] = upload_image_url((string) $r['image_principale'], 'sm');
+                        }
+                    }
+                    $st = $db->prepare('SELECT image FROM categories_generales WHERE id = ? LIMIT 1');
+                    $st->execute([$generale_id]);
+                    $gimg = trim((string) ($st->fetchColumn() ?: ''));
+                    if ($gimg !== '') {
+                        $gpath = function_exists('categorie_image_public_path') ? categorie_image_public_path(['image' => $gimg]) : null;
+                        if (is_string($gpath) && $gpath !== '') {
+                            $cp_rayon_img = upload_image_url_from_src($gpath, 'sm');
+                        }
+                    }
+                }
+            } catch (Throwable $e) {
+                error_log('[categorie vignettes] ' . $e->getMessage());
+            }
+            $cp_fallback_final = app_url('/image/produit1.jpg');
+            ?>
             <div class="cp-subs" role="navigation" aria-label="Sous-catégories">
                 <?php if ($cp_has_filtre): ?>
                 <a class="cp-sub cp-sub--all<?php echo $filter_sous_categorie_id === 0 ? ' is-active' : ''; ?>"
@@ -233,11 +275,20 @@ $seo_keywords = site_brand_seo_keywords_default() . ', ' . $categorie_nom . ', c
                             break;
                         }
                     }
+                    $cp_mosaic = array_map(static function ($m) { return upload_image_url_from_src($m, 'sm'); }, $cp_mosaic);
+                    foreach ($cp_sub_prod_img as $pimg) {
+                        if (count($cp_mosaic) >= 4) {
+                            break;
+                        }
+                        if (!in_array($pimg, $cp_mosaic, true)) {
+                            $cp_mosaic[] = $pimg;
+                        }
+                    }
                     ?>
                     <span class="cp-sub__icon<?php echo count($cp_mosaic) === 4 ? ' cp-sub__icon--mosaic' : ''; ?>">
                         <?php if (count($cp_mosaic) === 4): ?>
                             <?php foreach ($cp_mosaic as $mimg): ?>
-                                <img src="<?php echo htmlspecialchars(upload_image_url_from_src($mimg, 'sm'), ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" decoding="async">
+                                <img src="<?php echo htmlspecialchars($mimg, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='<?php echo htmlspecialchars($cp_fallback_final, ENT_QUOTES, 'UTF-8'); ?>'">
                             <?php endforeach; ?>
                         <?php else: ?>
                             <i class="fas fa-border-all" aria-hidden="true"></i>
@@ -256,6 +307,8 @@ $seo_keywords = site_brand_seo_keywords_default() . ', ' . $categorie_nom . ', c
                         ? nav_categorie_generale_filtre_href($generale_id, $filter_genre_id > 0 ? $filter_genre_id : 0, $sid)
                         : nav_categorie_href($sid);
                     $sc_img = function_exists('categorie_image_public_path') ? categorie_image_public_path($sc) : null;
+                    $sc_secours = $cp_sub_prod_img[$sid] ?? ($cp_rayon_img !== '' ? $cp_rayon_img : $cp_fallback_final);
+                    $sc_src = (is_string($sc_img) && $sc_img !== '') ? upload_image_url_from_src($sc_img, 'sm') : $sc_secours;
                     $sic_class = function_exists('categorie_fa_icon_class') ? categorie_fa_icon_class($sc) : 'fa-solid fa-layer-group';
                     $is_active_sub = $filter_sous_categorie_id === $sid;
                 ?>
@@ -264,11 +317,9 @@ $seo_keywords = site_brand_seo_keywords_default() . ', ' . $categorie_nom . ', c
                         title="<?php echo htmlspecialchars($slabel, ENT_QUOTES, 'UTF-8'); ?>"
                         <?php echo $is_active_sub ? 'aria-current="page"' : ''; ?>>
                         <span class="cp-sub__icon">
-                            <?php if (is_string($sc_img) && $sc_img !== ''): ?>
-                                <img src="<?php echo htmlspecialchars(upload_image_url_from_src($sc_img, 'sm'), ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" decoding="async">
-                            <?php else: ?>
-                                <i class="<?php echo htmlspecialchars($sic_class, ENT_QUOTES, 'UTF-8'); ?>" aria-hidden="true"></i>
-                            <?php endif; ?>
+                            <img src="<?php echo htmlspecialchars($sc_src, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" decoding="async"
+                                data-secours="<?php echo htmlspecialchars($sc_secours, ENT_QUOTES, 'UTF-8'); ?>"
+                                onerror="if(this.dataset.secours&&this.src.indexOf(this.dataset.secours)===-1){this.src=this.dataset.secours;}else{this.onerror=null;this.src='<?php echo htmlspecialchars($cp_fallback_final, ENT_QUOTES, 'UTF-8'); ?>';}">
                         </span>
                         <?php
                         // 11 lettres maximum (nom complet dans l'infobulle)

@@ -434,17 +434,32 @@ function process_add_produit() {
     $image_principale = null;
     $images_supp = [];
     produit_upload_reset_moderation_batch();
-    if (isset($_FILES['images_produit']) && is_array($_FILES['images_produit']['name'])) {
-        $uploaded = upload_produit_images_multiples($_FILES, 'images_produit');
-        if (!empty($uploaded)) {
-            $image_principale = $uploaded[0];
-            $images_supp = array_slice($uploaded, 1);
-        } elseif (produit_image_moderation_last_error() !== '') {
-            $errors[] = produit_image_moderation_last_error();
+    /* Minimum 2 images par produit : on compte les fichiers reçus avant d'en enregistrer un seul */
+    $nb_images_recues = 0;
+    if (isset($_FILES['images_produit']['error']) && is_array($_FILES['images_produit']['error'])) {
+        foreach ($_FILES['images_produit']['error'] as $k_img => $err_img) {
+            if ((int) $err_img === UPLOAD_ERR_OK && (int) ($_FILES['images_produit']['size'][$k_img] ?? 0) > 0) {
+                $nb_images_recues++;
+            }
         }
     }
-    if (!$image_principale) {
-        $errors[] = 'Au moins une image est obligatoire.';
+    $images_min_ok = $nb_images_recues >= 2;
+    if (!$images_min_ok) {
+        $errors[] = 'Ajoutez au moins 2 images pour ce produit.';
+    } elseif (isset($_FILES['images_produit']) && is_array($_FILES['images_produit']['name'])) {
+        $uploaded = upload_produit_images_multiples($_FILES, 'images_produit');
+        if (count($uploaded) >= 2) {
+            $image_principale = $uploaded[0];
+            $images_supp = array_slice($uploaded, 1);
+        } else {
+            /* Une image refusée (format, modération…) : on n'en garde aucune, le vendeur recommence */
+            foreach ($uploaded as $img_refus) {
+                produit_unlink_stored_image($img_refus);
+            }
+            $errors[] = produit_image_moderation_last_error() !== ''
+                ? produit_image_moderation_last_error()
+                : 'Ajoutez au moins 2 images valides pour ce produit (JPG, PNG, WEBP ou GIF).';
+        }
     }
     
     // Construire le tableau images (principale + supplémentaires) en JSON

@@ -36,8 +36,12 @@ function sa_log_action_label($action) {
         'categorie_modifiee' => 'Catégorie modifiée',
         'client_activé' => 'Client activé',
         'client_désactivé' => 'Client désactivé',
+        'boutique_activée' => 'Boutique activée',
+        'boutique_désactivée' => 'Boutique désactivée',
+        'boutique_supprimee' => 'Boutique supprimée',
         'super_admin_active' => 'Compte super admin activé',
         'super_admin_desactive' => 'Compte super admin désactivé',
+        'super_admin_supprime' => 'Compte super admin supprimé',
     ];
     if (isset($map[$action])) {
         return $map[$action];

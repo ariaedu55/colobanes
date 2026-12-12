@@ -476,10 +476,10 @@ function client_comportement_merge_visiteur_vers_user(int $user_id, string $visi
 
         $stmt = $db->prepare('
             UPDATE client_evenements
-            SET user_id = :uid, visiteur_key = :vk
-            WHERE visiteur_key = :vk AND (user_id IS NULL OR user_id = 0)
+            SET user_id = :uid, visiteur_key = :vk_new
+            WHERE visiteur_key = :vk_old AND (user_id IS NULL OR user_id = 0)
         ');
-        $stmt->execute(['uid' => $user_id, 'vk' => $visiteur_key]);
+        $stmt->execute(['uid' => $user_id, 'vk_new' => $visiteur_key, 'vk_old' => $visiteur_key]);
 
         $sel = $db->prepare('
             SELECT categorie_generale_id, score

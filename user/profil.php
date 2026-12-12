@@ -125,6 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier_mot_de_passe
         $password_hash = securite_mdp_hash($password);
         $stmt = $db->prepare("UPDATE users SET password = :password WHERE id = :id");
         if ($stmt->execute(['id' => $_SESSION['user_id'], 'password' => $password_hash])) {
+            $_SESSION['user_password_fp'] = hash('sha256', $password_hash);
+            $_SESSION['user_revalidated_at'] = time();
             require_once __DIR__ . '/../includes/flash_toast.php';
             flash_toast_push('success', 'Votre mot de passe a été modifié avec succès !');
             header('Location: profil.php');

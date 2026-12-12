@@ -56,7 +56,7 @@ ErrorDocument 503 /erreur.php?code=503
 Options -Indexes
 
 # Fichiers à ne jamais servir via le navigateur
-<FilesMatch "(?i)\.(sql|bak|env|pem|log|ini|md|zip|tar|gz|tgz|rar|7z|old|orig|swp)$">
+<FilesMatch "(?i)\.(sql|bak|env|pem|log|ini|md|zip|tar|gz|tgz|rar|7z|old|orig|swp|map|ts|tsx|scss|sass|less|coffee|jsx|vue)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -64,7 +64,7 @@ Options -Indexes
         Deny from all
     </IfModule>
 </FilesMatch>
-<FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|skills-lock\.json|\.env|\.gitignore|error_log)$">
+<FilesMatch "^(composer\.(json|lock).*|package(-lock)?\.json|skills-lock\.json|\.env|\.gitignore|error_log)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -145,12 +145,19 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /
 
+# Assets publics : forcer une URL versionnée pour éviter les anciennes versions
+# encore présentes dans les caches CDN/navigateur après une mise à jour.
+RewriteCond %{QUERY_STRING} !(^|&)v=
+RewriteRule ^(js|css)/(.+\.(js|css))$ %{REQUEST_URI}?v=2026112202 [R=302,L,QSA]
+
 # Sécurité : dossiers techniques non accessibles via le navigateur
-RewriteRule ^(config|conn|vendor|migrations|models|controllers|includes|scripts|services|page|docs|colobane|pub-vendeurs|storage|tmp|tmp-hero-ref)/ - [F,L]
+RewriteRule ^(config|conn|vendor|migrations|models|controllers|includes|scripts|services|page|docs|colobane|pub-vendeurs|storage|tmp|tmp-hero-ref|tests|node_modules|coverage|build|motion-design)/ - [F,L]
 # Fragments PHP (includes / partials) de tous les sous-dossiers : jamais appelés directement
 RewriteRule (^|/)(includes|_partials)/ - [F,L]
 # Fragments inc_*.php (inclus par les pages, jamais appelés seuls)
 RewriteRule (^|/)inc_[^/]*\.php$ - [F,L]
+# Fichiers PHP internes préfixés par « _ » (inclus par d'autres pages, jamais appelés directement)
+RewriteRule (^|/)_[^/]*\.php$ - [F,L]
 # Fichiers et dossiers cachés (.cursor, .hintrc…), sauf .well-known
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json)$ - [F,L]
@@ -160,16 +167,21 @@ RewriteRule ^(fix_ssl_certificates|generate_pwa_icons|generate_sitemap|run_migra
 RewriteRule ^upload/certifications/ - [F,L]
 # Deuxième filet (appliqué aussi par LiteSpeed, qui ignore les blocs FilesMatch) :
 # sauvegardes, dumps SQL, archives, journaux, notes et fichiers de réglage
-RewriteRule (?i)\.(sql|bak|env|pem|key|log|ini|md|zip|tar|gz|tgz|rar|7z|old|orig|swp|save|dist|lock)$ - [F,L]
+RewriteRule (?i)\.(sql|bak|env|pem|key|log|ini|md|zip|tar|gz|tgz|rar|7z|old|orig|swp|save|dist|lock|map|ts|tsx|scss|sass|less|coffee|jsx|vue)$ - [F,L]
 RewriteRule (?i)(^|/)(error_log|skills-lock\.json|INV[0-9]+\.html|teste\.(html|js))$ - [F,L]
 # Aucun script exécutable dans les fichiers envoyés (anti webshell, même si upload/.htaccess est ignoré)
 RewriteRule (?i)^upload/.*\.(php[0-9]?|phtml|phar|pht|cgi|pl|py|jsp|asp|aspx|shtml)(\.|$) - [F,L]
+# Documents privés : jamais servis en direct, même dans upload/ (factures, pièces, PDF…)
+RewriteRule (?i)^upload/.*\.(pdf|docx?|xlsx?|pptx?|csv|txt|rtf|odt|ods|zip|rar|7z|gz|tar|sql|bak|json|xml)$ - [F,L]
 # Outils de test / migration de l'espace vendeur : jamais via le navigateur
-RewriteRule ^admin/(test-email|run_migration_produits|firebase-api-key-fix|firebase-config-check)\.php$ - [F,L]
+RewriteRule ^admin/(test-email|test-notification|run_migration_produits|firebase-api-key-fix|firebase-config-check)\.php$ - [F,L]
 
 # Apex unique : plus de www.colobanes.com (App Links, SEO, app mobile)
 RewriteCond %{HTTP_HOST} ^www\.colobanes\.com$ [NC]
 RewriteRule ^ https://colobanes.com%{REQUEST_URI} [R=301,L]
+
+# Anciennes URLs de contact → page contact actuelle
+RewriteRule ^contact(-us)?/?$ /contact.php [R=301,L]
 
 # Ancienne connexion admin → connexion unifiée
 RewriteRule ^admin/login\.php$ /choix-connexion.php [R=301,L,QSA]

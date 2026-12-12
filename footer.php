@@ -122,7 +122,7 @@ if ($__footer_is_boutique) {
                 <p class="sf__tagline">
                     <?php echo $__footer_is_boutique
                         ? htmlspecialchars('Boutique partenaire sur ' . SITE_BRAND_NAME . '.', ENT_QUOTES, 'UTF-8')
-                        : 'La marketplace de proximité au Sénégal : achetez auprès des boutiques de Colobane et d\'ailleurs, en ligne.'; ?>
+                        : 'Le marketplace global : achetez auprès de boutiques du monde entier, ou ouvrez la vôtre.'; ?>
                 </p>
                 <ul class="sf__contact">
                     <li>
@@ -183,7 +183,7 @@ if ($__footer_is_boutique) {
             <?php if ($__footer_is_boutique): ?>
                 <a class="sf__powered" href="/index.php">Propulsé par <strong><?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?></strong></a>
             <?php else: ?>
-                <p class="sf__made"><i class="fas fa-location-dot" aria-hidden="true"></i> Dakar, Sénégal</p>
+                <p class="sf__made"><i class="fas fa-globe" aria-hidden="true"></i> Global Marketplace</p>
             <?php endif; ?>
         </div>
     </div>
@@ -213,6 +213,7 @@ if (session_status() === PHP_SESSION_ACTIVE
     $firebase_notify_type = 'user';
 }
 if (!empty($enable_firebase_notifications)) {
+    include __DIR__ . '/includes/partials/client_notify_prompt.php';
     include __DIR__ . '/includes/firebase_notifications_scripts.php';
 }
 ?>

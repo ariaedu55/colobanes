@@ -129,7 +129,7 @@ function panier_accessoires_ia_cle(array $produit): string
 
 function panier_accessoires_ia_consigne(): string
 {
-    return "Tu es vendeur conseil sur COLObanes, un marché en ligne au Sénégal. On te donne un produit qu'un client "
+    return "Tu es vendeur conseil sur COLObanes, un marketplace en ligne ouvert à tous les pays. On te donne un produit qu'un client "
         . "vient de mettre dans son panier. Propose les produits COMPLÉMENTAIRES qu'il achète souvent avec "
         . "(ex. téléphone → coque, chargeur, écouteurs ; robe → sac à main, chaussures, bijoux ; farine → sucre, levure, "
         . "moule ; bébé → couches, lingettes, biberon). Jamais un produit du même type ni un concurrent du produit.\n"

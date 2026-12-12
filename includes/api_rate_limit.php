@@ -3,12 +3,12 @@
  * Limitation simple des requêtes API (par IP + endpoint)
  */
 
+require_once __DIR__ . '/client_ip.php';
+
 if (!function_exists('api_rate_limit_client_key')) {
     function api_rate_limit_client_key(): string
     {
-        $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
-
-        return $ip !== '' ? $ip : '0.0.0.0';
+        return client_ip_resolve();
     }
 }
 

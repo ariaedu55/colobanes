@@ -40,7 +40,7 @@ function sitemap_abs_url_image_produit($base, array $p) {
 function build_sitemap_url_rows() {
     $base = get_site_base_url();
     $logo_url = $base . '/image/logo_market.png';
-    $home_image_title = SITE_BRAND_NAME . ' — Colobane marketplace Sénégal, marché en ligne Dakar, boutiques & produits';
+    $home_image_title = SITE_BRAND_NAME . ' — Global Marketplace, boutiques & produits';
 
     $rows = [];
 

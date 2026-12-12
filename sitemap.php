@@ -1,6 +1,6 @@
 <?php
 /**
- * Sitemap XML dynamique — COLObanes (marketplace Sénégal).
+ * Sitemap XML dynamique — COLObanes (Global Marketplace).
  * Accessible via /sitemap.xml (réécriture .htaccess → ce script).
  *
  * Liste : marketplace, légales/inscription, catégories, produits actifs (avec image si dispo),

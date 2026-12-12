@@ -187,6 +187,30 @@ if (!function_exists('auth_redirect_to_site_home')) {
     }
 }
 
+if (!function_exists('auth_app_relance_vers_accueil')) {
+    /**
+     * Application mobile relancée : elle rouvre la dernière page gardée en mémoire. Sur une page de connexion,
+     * on renvoie vers l'accueil. Reconnu à : app ColobanesApp, simple affichage, aucune page d'origine
+     * (un clic dans le site en a toujours une), pas de « redirect » (connexion demandée par une page protégée).
+     */
+    function auth_app_relance_vers_accueil()
+    {
+        // Désactivé : dans l'app Android, chaque clic est rechargé par la WebView sans Referer,
+        // donc un simple appui sur « Compte » était pris pour une relance. La relance est gérée dans l'app.
+        return;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'
+            || isset($_GET['redirect'])
+            || strpos((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'ColobanesApp') === false
+            || trim((string) ($_SERVER['HTTP_REFERER'] ?? '')) !== ''
+            || !in_array((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'none'), ['', 'none'], true)) {
+            return;
+        }
+        header('Cache-Control: no-store');
+        header('Location: ' . auth_site_home_url(), true, 302);
+        exit;
+    }
+}
+
 if (!function_exists('auth_user_redirect_if_not_logged_in')) {
     function auth_user_redirect_if_not_logged_in()
     {

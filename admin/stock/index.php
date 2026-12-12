@@ -1274,7 +1274,7 @@ function stock_pag_url(int $pg, string $search, int $cat, string $statut): strin
         $stk_status_chips = [
             ['Tous', '', $nb_total],
             ['Actifs', 'actif', $nb_actif],
-            ['En rupture', 'rupture_stock', $nb_rupture],
+            ['Stock à 0', 'rupture_stock', $nb_rupture],
             ['Inactifs', 'inactif', $nb_inactif],
         ];
         $stk_filters_active = ($recherche !== '' || $cat_filter > 0 || $statut_filter !== '');
@@ -1283,7 +1283,7 @@ function stock_pag_url(int $pg, string $search, int $cat, string $statut): strin
             <div class="vd-page-head__text">
                 <h1 class="vd-page-head__title">Produits</h1>
                 <p class="vd-page-head__sub">
-                    <strong><?php echo (int) $nb_total; ?></strong> produit<?php echo $nb_total > 1 ? 's' : ''; ?> dans votre catalogue<?php if ($nb_rupture > 0): ?> · <strong><?php echo (int) $nb_rupture; ?></strong> en rupture<?php endif; ?>
+                    <strong><?php echo (int) $nb_total; ?></strong> produit<?php echo $nb_total > 1 ? 's' : ''; ?> dans votre catalogue<?php if ($nb_rupture > 0): ?> · <strong><?php echo (int) $nb_rupture; ?></strong> avec stock à 0<?php endif; ?>
                 </p>
             </div>
             <div class="vd-page-head__actions stk-head-actions">
@@ -1370,7 +1370,7 @@ function stock_pag_url(int $pg, string $search, int $cat, string $statut): strin
                     $badge_lbl  = match($statut_p) {
                         'actif'         => 'Actif',
                         'inactif'       => 'Inactif',
-                        'rupture_stock' => 'Rupture',
+                        'rupture_stock' => 'Stock à 0',
                         'bloque'        => 'Bloqué',
                         default         => ucfirst($statut_p),
                     };

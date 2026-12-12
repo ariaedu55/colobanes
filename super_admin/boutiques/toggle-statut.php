@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/require_login.php';
 require_once dirname(__DIR__, 2) . '/models/model_super_admin.php';
 require_once dirname(__DIR__, 2) . '/controllers/controller_super_admin.php';
 require_once dirname(__DIR__, 2) . '/includes/marketplace_countries.php';
+require_once __DIR__ . '/_redirect.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
@@ -54,55 +55,6 @@ $retQ = [
     'p' => isset($_POST['return_p']) ? (int) $_POST['return_p'] : 1,
 ];
 
-/**
- * Même logique que sb_boutiques_query_params dans index.php (redirect)
- */
-function _sb_boutique_redirect_query(array $overrides) {
-    $countries_nav = marketplace_countries_nav_list();
-    $default_pays = $countries_nav ? (string) array_key_first($countries_nav) : 'SN';
-    $m = array_merge([
-        'q' => '',
-        'pays' => $default_pays,
-        'statut' => 'actif',
-        'cert' => 'non_certifie',
-        'per' => 15,
-        'p' => 1,
-    ], $overrides);
-    if (!marketplace_country_is_valid($m['pays'])) {
-        $m['pays'] = $default_pays;
-    }
-    if ($m['statut'] !== 'actif' && $m['statut'] !== 'inactif') {
-        $m['statut'] = 'actif';
-    }
-    if ($m['per'] < 5) {
-        $m['per'] = 5;
-    }
-    if ($m['per'] > 100) {
-        $m['per'] = 100;
-    }
-    if ($m['p'] < 1) {
-        $m['p'] = 1;
-    }
-    $q = [];
-    if ($m['q'] !== '') {
-        $q['q'] = $m['q'];
-    }
-    $q['pays'] = $m['pays'];
-    if ($m['statut'] === 'actif' || $m['statut'] === 'inactif') {
-        $q['statut'] = $m['statut'];
-    }
-    if ($m['cert'] === 'certifie' || $m['cert'] === 'non_certifie') {
-        $q['cert'] = $m['cert'];
-    }
-    if ((int) $m['per'] !== 15) {
-        $q['per'] = (int) $m['per'];
-    }
-    if ((int) $m['p'] > 1) {
-        $q['p'] = (int) $m['p'];
-    }
-    return $q;
-}
-
-$qs = _sb_boutique_redirect_query($retQ);
+$qs = sb_boutiques_redirect_query($retQ);
 header('Location: index.php' . ($qs ? '?' . http_build_query($qs) : ''));
 exit;

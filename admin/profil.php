@@ -21,6 +21,14 @@ if (!$admin) {
     admin_redirect_to_login();
 }
 
+/* Un collaborateur partage $_SESSION['admin_id'] avec le titulaire : il ne doit
+   jamais pouvoir modifier l'identité (e-mail/téléphone) ni le mot de passe du titulaire. */
+if (!empty($_SESSION['vendeur_collaborateur_id'])) {
+    $_SESSION['error_message'] = 'La gestion du profil est réservée au titulaire du compte.';
+    header('Location: dashboard.php');
+    exit;
+}
+
 $is_vendeur = (($admin['role'] ?? '') === 'vendeur');
 $profil_nom = (string) ($admin['nom'] ?? '');
 $profil_prenom = (string) ($admin['prenom'] ?? '');
@@ -208,6 +216,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier_mot_de_passe
             'id' => $_SESSION['admin_id'],
             'password' => $password_hash
         ])) {
+            $_SESSION['admin_password_fp'] = hash('sha256', $password_hash);
+            $_SESSION['admin_revalidated_at'] = time();
             // Redirection pour éviter la double soumission (pattern Post-Redirect-Get)
             flash_toast_push('success', 'Votre mot de passe a été modifié avec succès !');
             header('Location: profil.php');

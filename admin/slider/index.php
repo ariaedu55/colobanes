@@ -414,6 +414,13 @@ $nb_inactif = $nb_total - $nb_actif;
             .sl-stats { grid-template-columns: 1fr 1fr; }
             .sl-grid  { grid-template-columns: 1fr; }
         }
+        /* Très petits écrans : une statistique par ligne, bouton qui peut passer à la ligne */
+        @media (max-width: 380px) {
+            .sl-stats { grid-template-columns: 1fr; }
+            .sl-stat { min-width: 0; }
+            .sl-hero__cta { white-space: normal; max-width: 100%; }
+            .sl-btn { white-space: normal; max-width: 100%; justify-content: center; text-align: center; }
+        }
     </style>
 </head>
 

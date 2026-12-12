@@ -216,7 +216,6 @@ function vendeur_certification_upload_photo($file, $admin_id, $prefix = 'local')
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo) {
             $mime = (string) finfo_file($finfo, (string) ($file['tmp_name'] ?? ''));
-            finfo_close($finfo);
         }
     }
     if ($mime === '') {
@@ -242,6 +241,12 @@ function vendeur_certification_upload_photo($file, $admin_id, $prefix = 'local')
     if (!move_uploaded_file((string) $file['tmp_name'], $dest)) {
         return ['ok' => false, 'path' => '', 'message' => 'Échec de l\'envoi de l\'image.'];
     }
+    require_once __DIR__ . '/../includes/certification_crypto.php';
+    if (!certification_crypto_encrypt_file($dest)) {
+        @unlink($dest);
+        return ['ok' => false, 'path' => '', 'message' => 'Impossible de sécuriser le document envoyé.'];
+    }
+    @chmod($dest, 0600);
     return ['ok' => true, 'path' => 'certifications/' . $admin_id . '/' . $name, 'message' => ''];
 }
 

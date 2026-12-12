@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes — en-tête mobile COLObanes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --navy:#0f1f3d; --navy2:#1b3360; --orange:#f47920; --muted:#c9d3e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#e9ecf2; font-family:Poppins, system-ui, sans-serif; display:flex; flex-wrap:wrap; gap:28px; }
+  .frame { width:375px; background:#f5f6f8; border-radius:28px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.15); }
+  .tag { font:700 13px Poppins; color:#101828; margin:0 0 8px 6px; }
+  .hero { margin:10px 12px 0; height:150px; border-radius:16px; background:url(/fouta-main/upload/marketplace_hero/hero_5d87887fab4e26dddf1784a4_md.webp) center/cover; }
+  .logo-dark { height:34px; display:block; }
+  .ibtn { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:12px; color:#fff; font-size:17px; position:relative; }
+  .badge { position:absolute; top:-3px; right:-3px; min-width:17px; height:17px; border-radius:9px; background:var(--orange); color:#fff; font:800 10px/17px Poppins; text-align:center; border:2px solid var(--navy); }
+  .search { display:flex; height:44px; border-radius:10px; overflow:hidden; background:#fff; }
+  .search input { flex:1; border:0; padding:0 14px; font:500 15px Poppins; color:#667085; outline:0; min-width:0; }
+  .search button { width:52px; border:0; background:var(--orange); color:#fff; font-size:18px; }
+  .chips { display:flex; gap:8px; overflow:hidden; padding:10px 12px; white-space:nowrap; }
+  .chip { flex:none; padding:7px 14px; border-radius:999px; font:600 13.5px Poppins; }
+
+  /* A — actuelle */
+  .a nav { background:var(--navy); padding:10px 12px 12px; }
+  .a .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .a .pill { height:40px; padding:0 12px; display:flex; align-items:center; gap:8px; border:1px solid rgba(255,255,255,.25); border-radius:10px; background:rgba(255,255,255,.08); color:#fff; font:700 13px Poppins; }
+  .a .row2 { margin-top:10px; display:flex; gap:8px; }
+  .a .row2 .search { flex:1; }
+  .a .chips { background:var(--navy2); }
+  .a .chip { background:rgba(255,255,255,.12); color:#fff; }
+  .a .chip.o { background:transparent; border:1px solid rgba(255,255,255,.35); }
+
+  /* B — compacte « livrer à » */
+  .b nav { background:var(--navy); padding:10px 12px 10px; }
+  .b .row { display:flex; align-items:center; gap:4px; }
+  .b .row .logo-dark { margin-right:auto; }
+  .b .search { margin-top:10px; }
+  .b .loc { display:flex; align-items:center; gap:8px; padding:9px 14px; background:var(--navy2); color:#fff; font:500 13px Poppins; }
+  .b .loc b { font-weight:700; }
+  .b .loc .sep { opacity:.4; }
+  .b .loc .r { margin-left:auto; display:flex; gap:12px; align-items:center; font-weight:700; }
+  .b .chips { background:#fff; border-bottom:1px solid #e6e9ef; }
+  .b .chip { background:#f2f4f7; color:#1d2939; }
+  .b .chip.hot { background:#fdeee3; color:#c2410c; }
+
+  /* C — claire épurée */
+  .c nav { background:#fff; padding:12px 12px 10px; border-bottom:1px solid #eaecf0; }
+  .c .row { display:flex; align-items:center; gap:2px; }
+  .c .row .logo-dark { margin-right:auto; }
+  .c .ibtn { color:var(--navy); }
+  .c .badge { border-color:#fff; }
+  .c .search { margin-top:10px; background:#f2f4f7; border-radius:999px; height:46px; }
+  .c .search input { background:transparent; }
+  .c .search i.lead { align-self:center; margin-left:16px; color:#98a2b3; }
+  .c .search button { width:auto; padding:0 18px; margin:4px; border-radius:999px; font:700 13.5px Poppins; }
+  .c .tabs { display:flex; gap:20px; padding:0 16px; background:#fff; border-bottom:1px solid #eaecf0; white-space:nowrap; overflow:hidden; }
+  .c .tab { padding:12px 0 10px; font:600 14px Poppins; color:#475467; border-bottom:2.5px solid transparent; }
+  .c .tab.on { color:var(--navy); border-color:var(--orange); }
+  .c .meta { display:flex; gap:8px; margin-top:10px; }
+  .c .meta span { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:#f2f4f7; font:600 12.5px Poppins; color:#344054; }
+
+  /* D — menu + recherche centrale */
+  .d nav { background:linear-gradient(180deg,#0f1f3d 0%,#16295018 100%), var(--navy); padding:10px 12px 14px; border-radius:0 0 22px 22px; }
+  .d .row { display:grid; grid-template-columns:40px 1fr auto; align-items:center; gap:6px; }
+  .d .row .logo-dark { justify-self:center; height:30px; }
+  .d .right { display:flex; gap:2px; }
+  .d .search { margin-top:12px; border-radius:999px; height:46px; }
+  .d .search i.lead { align-self:center; margin-left:16px; color:#98a2b3; }
+  .d .search button { width:46px; height:38px; margin:4px; border-radius:999px; }
+  .d .loc { margin-top:10px; display:flex; justify-content:center; gap:8px; }
+  .d .loc span { display:flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; background:rgba(255,255,255,.1); color:#fff; font:600 12px Poppins; }
+  .d .cats { display:flex; gap:14px; padding:14px 12px 4px; overflow:hidden; }
+  .d .cat { flex:none; width:62px; text-align:center; font:600 11px Poppins; color:#344054; }
+  .d .cat .ic { width:52px; height:52px; margin:0 auto 6px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+</style>
+</head>
+<body>
+
+<!-- A -->
+<div>
+  <p class="tag">A — Actuelle</p>
+  <div class="frame a">
+    <nav>
+      <div class="row">
+        <img class="logo-dark" src="/fouta-main/image/logo_market_fond_sombre.png" alt="">
+        <div style="display:flex;gap:8px">
+          <span class="pill"><i class="fa-solid fa-map-location-dot"></i><i class="fa-solid fa-chevron-down" style="font-size:10px"></i></span>
+          <span class="pill">🇸🇳 SN <i class="fa-solid fa-chevron-down" style="font-size:10px"></i></span>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="search"><input value="Que recherchez-vous ?"><button><i class="fa-solid fa-magnifying-glass"></i></button></div>
+        <span class="pill">🇫🇷 FR <i class="fa-solid fa-chevron-down" style="font-size:10px"></i></span>
+      </div>
+    </nav>
+    <div class="chips"><span class="chip">Nouveautés</span><span class="chip">% Promo</span><span class="chip">Dons</span><span class="chip o">Art &amp; Déco</span></div>
+    <div class="hero"></div><div style="height:16px"></div>
+  </div>
+</div>
+
+<!-- B -->
+<div>
+  <p class="tag">B — Compacte, « Livrer à »</p>
+  <div class="frame b">
+    <nav>
+      <div class="row">
+        <img class="logo-dark" src="/fouta-main/image/logo_market_fond_sombre.png" alt="">
+        <span class="ibtn"><i class="fa-regular fa-user"></i></span>
+        <span class="ibtn"><i class="fa-solid fa-cart-shopping"></i><span class="badge">2</span></span>
+      </div>
+      <div class="search"><input value="Que recherchez-vous ?"><button><i class="fa-solid fa-magnifying-glass"></i></button></div>
+    </nav>
+    <div class="loc"><i class="fa-solid fa-location-dot" style="color:var(--orange)"></i> Livrer à <b>Toutes les régions</b> <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+      <span class="r"><span>🇸🇳 SN</span><span class="sep">|</span><span>FR</span></span></div>
+    <div class="chips"><span class="chip hot"><i class="fa-solid fa-bolt"></i> Promo</span><span class="chip">Nouveautés</span><span class="chip">Dons</span><span class="chip">Art &amp; Déco</span></div>
+    <div class="hero"></div><div style="height:16px"></div>
+  </div>
+</div>
+
+<!-- C -->
+<div>
+  <p class="tag">C — Claire et épurée</p>
+  <div class="frame c">
+    <nav>
+      <div class="row">
+        <img class="logo-dark" src="/fouta-main/image/logo_market.webp" alt="">
+        <span class="ibtn"><i class="fa-solid fa-location-dot"></i></span>
+        <span class="ibtn"><i class="fa-regular fa-bell"></i></span>
+        <span class="ibtn"><i class="fa-solid fa-cart-shopping"></i><span class="badge">2</span></span>
+      </div>
+      <div class="search"><i class="fa-solid fa-magnifying-glass lead"></i><input value="Rechercher un produit, une boutique…"><button>Chercher</button></div>
+    </nav>
+    <div class="tabs"><span class="tab on">Pour vous</span><span class="tab">Nouveautés</span><span class="tab">Promo</span><span class="tab">Dons</span><span class="tab">Art &amp; Déco</span></div>
+    <div class="hero"></div><div style="height:16px"></div>
+  </div>
+</div>
+
+<!-- D -->
+<div>
+  <p class="tag">D — Recherche au centre + rayons en icônes</p>
+  <div class="frame d">
+    <nav>
+      <div class="row">
+        <span class="ibtn"><i class="fa-solid fa-bars"></i></span>
+        <img class="logo-dark" src="/fouta-main/image/logo_market_fond_sombre.png" alt="">
+        <div class="right"><span class="ibtn"><i class="fa-solid fa-cart-shopping"></i><span class="badge">2</span></span></div>
+      </div>
+      <div class="search"><i class="fa-solid fa-magnifying-glass lead"></i><input value="Que recherchez-vous ?"><button><i class="fa-solid fa-arrow-right"></i></button></div>
+      <div class="loc"><span><i class="fa-solid fa-location-dot"></i> Toutes les régions</span><span>🇸🇳 Sénégal</span><span>FR</span></div>
+    </nav>
+    <div class="cats">
+      <div class="cat"><div class="ic" style="background:#fdeee3;color:#f47920"><i class="fa-solid fa-percent"></i></div>Promo</div>
+      <div class="cat"><div class="ic" style="background:#e8eefb;color:#2f5a99"><i class="fa-solid fa-wand-magic-sparkles"></i></div>Nouveautés</div>
+      <div class="cat"><div class="ic" style="background:#fde8ec;color:#d6455d"><i class="fa-solid fa-hand-holding-heart"></i></div>Dons</div>
+      <div class="cat"><div class="ic" style="background:#e6f4ec;color:#067647"><i class="fa-solid fa-couch"></i></div>Déco</div>
+      <div class="cat"><div class="ic" style="background:#f1eafb;color:#6941c6"><i class="fa-solid fa-mobile-screen"></i></div>Tech</div>
+    </div>
+    <div class="hero"></div><div style="height:16px"></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -12,7 +12,7 @@ return [
         'id' => 'vendeur_connexion', 'title' => 'Connexion vendeur', 'audience' => 'vendeur',
         'keywords' => ['connexion vendeur', 'code pin', 'pin oublie', 'espace vendeur', 'acceder a ma boutique', 'se connecter vendeur'],
         'questions' => ['comment me connecter a ma boutique', 'j ai oublie mon code pin', 'ou est mon espace vendeur', 'connexion a la boutique'],
-        'answer' => "Connectez-vous avec le **téléphone** de la boutique et votre **code PIN à 6 chiffres** (page de connexion, profil vendeur).\nCode oublié : utilisez **Mot de passe oublié → Compte vendeur** si un e-mail est enregistré, sinon écrivez à **contact@colobanes.com** depuis vos coordonnées connues.",
+        'answer' => "Connectez-vous avec le **téléphone** de la boutique et votre **code PIN à 6 chiffres** (page de connexion, profil vendeur).\nBoutique enregistrée avec une **adresse e-mail** : choisissez **Par e-mail** sur la page de connexion et saisissez le **code reçu**, sans mot de passe. Mot de passe oublié : touchez **Mot de passe oublié ?**, saisissez le numéro de la boutique et vous recevez un **code sur WhatsApp**.",
         'links' => [['Connexion', '/choix-connexion.php'], ['Mot de passe oublié', '/mot-de-passe-oublie.php']],
     ],
     [
@@ -54,14 +54,14 @@ return [
         'id' => 'vendeur_produit_invisible', 'title' => 'Produit qui n’apparaît plus', 'audience' => 'vendeur',
         'keywords' => ['produit disparu', 'produit a disparu', 'n apparait plus', 'produit invisible', 'produit masque', 'on ne voit plus mon produit', 'produit introuvable boutique'],
         'questions' => ['mon produit a disparu de ma boutique', 'pourquoi mon produit n apparait plus', 'les clients ne voient pas mon produit', 'mon article est masque'],
-        'answer' => "Un produit n’apparaît plus aux clients dans 3 cas :\n• son **stock est à 0** (il passe en rupture) : remettez du stock ;\n• il est **désactivé** : réactivez-le dans **Produits** ;\n• c’était un **doublon** d’un autre produit de votre boutique (même nom, description et prix) : il a été **masqué automatiquement**, l’original reste en ligne.\nToujours rien ? Écrivez à **contact@colobanes.com** avec le nom du produit.",
+        'answer' => "Un produit n’apparaît plus aux clients dans 3 cas :\n• son **stock est à 0** : remettez du stock ;\n• il est **désactivé** : réactivez-le dans **Produits** ;\n• c’était un **doublon** d’un autre produit de votre boutique (même nom, description et prix) : il a été **masqué automatiquement**, l’original reste en ligne.\nToujours rien ? Écrivez à **contact@colobanes.com** avec le nom du produit.",
         'links' => [['Mes produits', '/admin/produits/index.php']],
     ],
     [
         'id' => 'vendeur_stock', 'title' => 'Gérer le stock', 'audience' => 'vendeur',
         'keywords' => ['gerer le stock', 'ajuster le stock', 'stock vendeur', 'mettre en rupture', 'reapprovisionner', 'inventaire'],
         'questions' => ['comment mettre a jour mon stock', 'mon produit est en rupture', 'ajouter des quantites', 'voir mon inventaire'],
-        'answer' => "La page **Stock** montre les quantités de tous vos produits ; touchez **Ajuster** pour ajouter ou retirer des unités. À zéro, le produit passe en **rupture** et ne peut plus être commandé jusqu’au réapprovisionnement.",
+        'answer' => "La page **Stock** montre les quantités de tous vos produits ; touchez **Ajuster** pour ajouter ou retirer des unités. Pensez à remettre des unités quand le stock arrive à zéro.",
         'links' => [['Stock', '/admin/stock/index.php']],
     ],
     [

@@ -28,6 +28,6 @@ $fcm_sw_path = app_url('/firebase-messaging-sw.js');
         'appId' => $firebase_config['appId'] ?? '',
         'measurementId' => $firebase_config['measurementId'] ?? null,
     ]); ?>;
-    window.FIREBASE_VAPID_KEY = <?php echo json_encode(trim($firebase_config['vapidKey'] ?? '')); ?>;
+    window.FIREBASE_VAPID_KEY = <?php echo json_encode(trim((string) (($firebase_config['vapidKey'] ?? '') !== '' ? $firebase_config['vapidKey'] : getenv('FIREBASE_VAPID_KEY')))); ?>;
     window.FCM_SW_PATH = <?php echo json_encode($fcm_sw_path); ?>;
 </script>

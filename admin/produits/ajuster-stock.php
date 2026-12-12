@@ -101,7 +101,7 @@ if (isset($_SESSION['success_message'])) {
 
 // Badge statut
 $statut_raw = $produit['statut'] ?? 'actif';
-$statut_labels = ['actif' => 'Actif', 'inactif' => 'Inactif', 'rupture_stock' => 'Rupture'];
+$statut_labels = ['actif' => 'Actif', 'inactif' => 'Inactif', 'rupture_stock' => 'Stock à 0'];
 $statut_lbl = $statut_labels[$statut_raw] ?? 'Actif';
 ?>
 <!DOCTYPE html>

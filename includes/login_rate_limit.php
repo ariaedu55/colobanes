@@ -27,8 +27,11 @@ function login_attempt_normalize_identifier($raw)
     if ($raw === '') {
         return '';
     }
-    if (strpos($raw, 'email:') === 0 || strpos($raw, 'phone:') === 0) {
-        return $raw;
+    /* Les préfixes sont une commodité d'affichage : ils ne doivent jamais créer
+       un compteur distinct du compte réellement authentifié. */
+    $raw = preg_replace('/^(?:(?:phone|email):)+/i', '', $raw);
+    if ($raw === '') {
+        return '';
     }
     if (strpos($raw, '@') !== false) {
         $email = strtolower($raw);

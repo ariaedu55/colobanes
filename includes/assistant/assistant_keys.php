@@ -48,12 +48,18 @@ function assistant_keys_db_ensure(PDO $db): void
     if ($done) {
         return;
     }
+    require_once dirname(__DIR__) . '/schema_runtime_cache.php';
+    if (schema_runtime_module_ready('assistant_ai_cles')) {
+        $done = true;
+        return;
+    }
     $done = true;
     $db->exec("CREATE TABLE IF NOT EXISTS `assistant_ai_cles` (
         `nom` VARCHAR(40) NOT NULL PRIMARY KEY,
         `valeur` TEXT NOT NULL,
         `maj` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    schema_runtime_mark_module_ready('assistant_ai_cles');
 }
 
 /** Clés enregistrées depuis le Super Admin (déchiffrées). */

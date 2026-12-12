@@ -189,7 +189,7 @@ $base = get_site_base_url();
             </div>
         </div>
 
-        <p class="brand"><?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?> — marketplace Sénégal</p>
+        <p class="brand"><?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?> — Global Marketplace</p>
     </div>
 </body>
 </html>

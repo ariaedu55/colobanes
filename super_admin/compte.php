@@ -1,6 +1,6 @@
 <?php
 /**
- * Mon compte super administrateur — profil et mot de passe
+ * Mon compte super administrateur — profil (connexion par e-mail + code, sans mot de passe)
  */
 require_once __DIR__ . '/includes/require_login.php';
 require_once dirname(__DIR__) . '/models/model_super_admin.php';
@@ -15,17 +15,12 @@ if (!$compte) {
 
 $csrf = super_admin_csrf_token();
 $profile_result = ['success' => false, 'message' => ''];
-$password_result = ['success' => false, 'message' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $profile_result = process_super_admin_update_own_profile();
     if (!empty($profile_result['success'])) {
         $compte = get_super_admin_by_id($sa_id);
     }
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_password'])) {
-    $password_result = process_super_admin_update_own_password();
 }
 
 $nom_val = isset($_POST['nom']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])
@@ -156,49 +151,18 @@ $hero_dl_fmt = $hero_dl !== '' ? date('d/m/Y à H:i', strtotime((string) $hero_d
             <section class="sa-users-panel sa-compte-panel" aria-labelledby="sa-mdp-title">
                 <div class="sa-users-panel__head">
                     <h2 id="sa-mdp-title">
-                        <i class="fas fa-shield-halved" aria-hidden="true"></i> Sécurité
+                        <i class="fas fa-shield-halved" aria-hidden="true"></i> Connexion
                     </h2>
-                    <p class="sa-users-panel__meta">Mot de passe de connexion</p>
+                    <p class="sa-users-panel__meta">Sans mot de passe</p>
                 </div>
-
-                <?php if (!empty($password_result['message'])): ?>
-                    <div class="sa-compte-panel__alert">
-                        <div class="sa-alert sa-alert--<?php echo !empty($password_result['success']) ? 'ok' : 'err'; ?>" role="<?php echo !empty($password_result['success']) ? 'status' : 'alert'; ?>">
-                            <i class="fas fa-<?php echo !empty($password_result['success']) ? 'check-circle' : 'exclamation-circle'; ?>" aria-hidden="true"></i>
-                            <span><?php echo nl2br(htmlspecialchars(str_ireplace(['<br>', '<br/>', '<br />'], "\n", (string) $password_result['message']), ENT_QUOTES, 'UTF-8')); ?></span>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <form method="post" action="compte.php" class="sa-compte-form">
-                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
-                    <input type="hidden" name="update_password" value="1">
-
-                    <div class="sa-compte-panel__body">
-                        <div class="sa-comptes-field">
-                            <label for="current_password">Mot de passe actuel</label>
-                            <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
-                        </div>
-                        <div class="sa-compte-fields-row">
-                            <div class="sa-comptes-field">
-                                <label for="new_password">Nouveau mot de passe</label>
-                                <input type="password" id="new_password" name="password" required autocomplete="new-password"
-                                    placeholder="Nouveau mot de passe">
-                            </div>
-                            <div class="sa-comptes-field">
-                                <label for="new_password_confirm">Confirmation</label>
-                                <input type="password" id="new_password_confirm" name="password_confirm" required autocomplete="new-password"
-                                    placeholder="Répéter le mot de passe">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="sa-compte-panel__foot">
-                        <button type="submit" class="sa-compte-btn-primary sa-compte-btn-primary--outline">
-                            <i class="fas fa-key" aria-hidden="true"></i> Mettre à jour le mot de passe
-                        </button>
-                    </div>
-                </form>
+                <div class="sa-compte-panel__body">
+                    <p style="margin:0;line-height:1.6;color:#475467">
+                        Vous vous connectez avec votre adresse e-mail
+                        <strong><?php echo htmlspecialchars((string) ($compte['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></strong> :
+                        sur la page de connexion, choisissez « Par e-mail » et saisissez le code reçu.
+                        Si vous changez d’adresse ci-dessus, utilisez la nouvelle à la prochaine connexion.
+                    </p>
+                </div>
             </section>
         </div>
     </div>

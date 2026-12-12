@@ -4,6 +4,12 @@
  * Envoie une notification de test à l'admin connecté puis redirige vers le dashboard
  */
 
+// Cet outil de test n’est pas une action du tableau de bord.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require_once __DIR__ . '/includes/require_admin_session.php';
 
 

@@ -93,7 +93,7 @@ $produits = get_produits_by_categorie($categorie_id, $vf_catprod);
                         } elseif ($produit['statut'] == 'rupture_stock') {
                             $statut_class = 'statut-rupture';
                         }
-                        $statut_label = ucfirst(str_replace('_', ' ', $produit['statut']));
+                        $statut_label = function_exists('produit_statut_label') ? produit_statut_label((string) $produit['statut']) : ($produit['statut'] === 'rupture_stock' ? 'Stock à 0' : ucfirst(str_replace('_', ' ', $produit['statut'])));
                         ?>
                         <span class="statut-badge <?php echo $statut_class; ?>"><?php echo $statut_label; ?></span>
                         <img src="../../upload/<?php echo htmlspecialchars($produit['image_principale']); ?>"

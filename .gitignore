@@ -86,6 +86,8 @@ logs/
 cache/
 tmp/
 temp/
+/storage/secrets/
+/storage/auth_codes_local/
 storage/email_queue/pending/*.json
 storage/email_queue/failed/*.json
 storage/email_queue/worker.lock
@@ -112,3 +114,7 @@ colobane.zip
 colobane/build/
 colobane/.dart_tool/
 colobane/android/.gradle/
+
+# Outils locaux et rendus vidéo lourds (hors dépôt)
+.tmp-tools/
+motion-design/pub-video/

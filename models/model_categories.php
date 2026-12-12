@@ -1732,12 +1732,80 @@ function get_subcategories_with_active_products_for_general($general_id, $boutiq
  * Arbre pour méga-menu / nav : générales + sous-catégories avec produits publiés
  * @param int|null $boutique_admin_id filtre vendeur (boutique) ou null = tout le marketplace
  */
+/**
+ * Variante groupée de get_subcategories_with_active_products_for_general() : mêmes règles,
+ * une seule requête pour plusieurs rayons. Retourne [rayon_id => [ {id, nom}, ... ]] trié par nom,
+ * ou null si le schéma ne permet pas la requête groupée (l'appelant repasse rayon par rayon).
+ *
+ * @param int[] $general_ids
+ * @return array<int, array<int, array{id:mixed, nom:mixed}>>|null
+ */
+function get_subcategories_with_active_products_for_generals(array $general_ids, $boutique_admin_id = null): ?array {
+    global $db;
+    $general_ids = array_values(array_unique(array_filter(array_map('intval', $general_ids), static fn($v) => $v > 0)));
+    if ($general_ids === [] || !categories_hierarchy_enabled()) {
+        return [];
+    }
+    if (!(categories_has_categorie_generale_id_column() && categories_generales_table_exists())) {
+        return null;
+    }
+    $boutique_admin_id = $boutique_admin_id !== null && $boutique_admin_id !== '' ? (int) $boutique_admin_id : null;
+    $par_boutique = $boutique_admin_id !== null && $boutique_admin_id > 0;
+    require_once __DIR__ . '/model_produits_sous_categories.php';
+    $psc_ok = function_exists('produits_sous_categories_table_exists') && produits_sous_categories_table_exists();
+    $aid_p = $par_boutique ? ' AND p.`admin_id` = ?' : '';
+    $aid_p2 = $par_boutique ? ' AND p2.`admin_id` = ?' : '';
+    $psc_sql = $psc_ok ? "
+            OR EXISTS (
+                SELECT 1 FROM `produits_sous_categories` psc
+                INNER JOIN `produits` p2 ON p2.`id` = psc.`produit_id` AND p2.`statut` IN ('actif', 'rupture_stock')$aid_p2
+                WHERE psc.`categorie_id` = c.`id`
+            )" : '';
+    $in = implode(',', array_fill(0, count($general_ids), '?'));
+    $params = $general_ids;
+    if ($par_boutique) {
+        $params[] = $boutique_admin_id;
+        if ($psc_ok) {
+            $params[] = $boutique_admin_id;
+        }
+    }
+    try {
+        $st = $db->prepare("
+            SELECT DISTINCT c.`categorie_generale_id` AS gid, c.`id`, c.`nom`
+            FROM `categories` c
+            WHERE c.`categorie_generale_id` IN ($in)
+              AND (
+                EXISTS (
+                    SELECT 1 FROM `produits` p
+                    WHERE p.`categorie_id` = c.`id` AND p.`statut` IN ('actif', 'rupture_stock')$aid_p
+                )
+                $psc_sql
+              )
+            ORDER BY c.`nom` ASC
+        ");
+        $st->execute($params);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[(int) $r['gid']][] = ['id' => $r['id'], 'nom' => $r['nom']];
+        }
+        return $out;
+    } catch (PDOException $e) {
+        error_log('[get_subcategories_with_active_products_for_generals] ' . $e->getMessage());
+        return null;
+    }
+}
+
 function get_megamenu_categories($boutique_admin_id = null) {
     $generals = get_general_categories_ordered();
+    $gids = array_map(static fn($g) => (int) $g['id'], $generals);
+    // Une seule requête pour tous les rayons (au lieu d'une par rayon) ; null = repli rayon par rayon
+    $batch = get_subcategories_with_active_products_for_generals($gids, $boutique_admin_id);
     $out = [];
     foreach ($generals as $g) {
         $gid = (int) $g['id'];
-        $subs = get_subcategories_with_active_products_for_general($gid, $boutique_admin_id);
+        $subs = $batch !== null
+            ? ($batch[$gid] ?? [])
+            : get_subcategories_with_active_products_for_general($gid, $boutique_admin_id);
         $out[] = [
             'general' => $g,
             'subcategories' => $subs,

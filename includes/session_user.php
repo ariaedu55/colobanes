@@ -93,9 +93,13 @@ if (!function_exists('session_refresh_persistent_cookie')) {
      */
     function session_refresh_persistent_cookie(): void
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
+        /* Une seule fois par page et par identifiant (une régénération le renvoie) ; après le début
+           de l'affichage, un cookie ne peut plus partir (« headers already sent ») : celui du haut de page suffit */
+        static $deja_envoye = null;
+        if (session_status() !== PHP_SESSION_ACTIVE || headers_sent() || $deja_envoye === session_id()) {
             return;
         }
+        $deja_envoye = session_id();
 
         $lifetime = session_persistent_lifetime();
         $params = session_get_cookie_params();
@@ -141,11 +145,76 @@ if (!function_exists('session_regenerate_persistent')) {
     }
 }
 
+if (!function_exists('client_session_clear_user')) {
+    function client_session_clear_user(): void
+    {
+        foreach ([
+            'user_id', 'user_nom', 'user_prenom', 'user_email', 'user_telephone',
+            'user_statut', 'user_password_fp', 'user_revalidated_at',
+        ] as $key) {
+            unset($_SESSION[$key]);
+        }
+    }
+}
+
+if (!function_exists('client_session_revalidate')) {
+    /**
+     * Relit users.statut et l'empreinte du mot de passe au plus une fois par minute.
+     * Une désactivation ou un changement/reset de mot de passe coupe donc la session
+     * cliente sans devoir supprimer les lignes php_sessions.
+     */
+    function client_session_revalidate(): void
+    {
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
+        if ($user_id <= 0 || session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+
+        $last = (int) ($_SESSION['user_revalidated_at'] ?? 0);
+        $now = time();
+        if ($last > 0 && ($now - $last) < 60) {
+            return;
+        }
+
+        $db = function_exists('php_session_mysql_db') ? php_session_mysql_db() : null;
+        if (!$db) {
+            return;
+        }
+
+        try {
+            $stmt = $db->prepare('SELECT id, statut, password FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute(['id' => $user_id]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('[client_session_revalidate] ' . $e->getMessage());
+            return;
+        }
+
+        if (!$user || ($user['statut'] ?? '') !== 'actif') {
+            client_session_clear_user();
+            return;
+        }
+
+        $fp = hash('sha256', (string) ($user['password'] ?? ''));
+        if (!empty($_SESSION['user_password_fp']) && !hash_equals((string) $_SESSION['user_password_fp'], $fp)) {
+            client_session_clear_user();
+            return;
+        }
+
+        if (empty($_SESSION['user_password_fp'])) {
+            $_SESSION['user_password_fp'] = $fp;
+        }
+        $_SESSION['user_statut'] = 'actif';
+        $_SESSION['user_revalidated_at'] = $now;
+    }
+}
+
 if (!function_exists('session_start_persistent')) {
     function session_start_persistent(): bool
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_touch_persistent_if_authenticated();
+            client_session_revalidate();
             if (!function_exists('client_tracking_bootstrap')) {
                 require_once __DIR__ . '/client_tracking.php';
             }
@@ -153,10 +222,16 @@ if (!function_exists('session_start_persistent')) {
             return true;
         }
 
+        /* La page a déjà commencé à s'afficher : PHP refuserait d'ouvrir la session (et l'écrirait 10 fois au journal) */
+        if (headers_sent()) {
+            return false;
+        }
+
         session_configure_persistent();
         $started = session_start();
         if ($started) {
             session_touch_persistent_if_authenticated();
+            client_session_revalidate();
             if (!function_exists('client_tracking_bootstrap')) {
                 require_once __DIR__ . '/client_tracking.php';
             }

@@ -1,6 +1,6 @@
 /**
  * Page de connexion (choix-connexion.php) — formulaire direct, champs pleins arrondis,
- * onglets Téléphone / E-mail, tuiles Apple / Google.
+ * boutons « Par numéro » / « Par e-mail », Apple / Google.
  */
 
 body.al-page {
@@ -66,20 +66,6 @@ body.al-page .mc-v2-shop-promo {
     box-shadow: 0 20px 48px rgba(16, 24, 40, 0.08);
 }
 
-.al-logo {
-    display: block;
-    width: fit-content;
-    margin: 0 auto 18px;
-}
-
-.al-logo img {
-    display: block;
-    width: auto;
-    max-width: 190px;
-    height: auto;
-    max-height: 54px;
-}
-
 .al-head {
     margin-bottom: 20px;
     text-align: center;
@@ -100,45 +86,6 @@ body.al-page .mc-v2-shop-promo {
     font-size: 14px;
     line-height: 1.5;
     color: var(--al-muted);
-}
-
-/* ---- Onglets ---- */
-.al-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    margin-bottom: 18px;
-    padding: 4px;
-    border-radius: 14px;
-    background: var(--al-field);
-}
-
-.al-tab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 42px;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-    color: var(--al-muted);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.al-tab.is-active {
-    background: #fff;
-    color: var(--al-ink);
-    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.10);
-}
-
-.al-tab:focus-visible {
-    outline: 2px solid var(--al-brand);
-    outline-offset: 2px;
 }
 
 /* ---- Messages ---- */
@@ -235,7 +182,8 @@ body.al-page .al-field input:focus {
 }
 
 .al-field.input-wrapper--intl-tel .iti input {
-    padding-left: 96px !important;
+    /* Largeur réelle « drapeau + indicatif », mesurée par js/auth-intl-tel.js */
+    padding-left: var(--iti-marge, 96px) !important;
 }
 
 .al-field.input-wrapper--intl-tel .iti__selected-country,
@@ -444,19 +392,6 @@ body.al-page .al-field input:focus {
     text-decoration: underline;
 }
 
-.al-legal {
-    margin: 14px auto 0;
-    max-width: 380px;
-    font-size: 12px;
-    line-height: 1.5;
-    text-align: center;
-    color: #98a2b3;
-}
-
-.al-legal a {
-    color: var(--al-muted);
-}
-
 .al-page .visually-hidden {
     position: absolute;
     width: 1px;
@@ -508,12 +443,6 @@ body.al-page .al-field select:focus {
     font-size: 13px;
     color: var(--al-muted);
     pointer-events: none;
-}
-
-.al-optional {
-    margin: -6px 0 14px 6px;
-    font-size: 12.5px;
-    color: var(--al-muted);
 }
 
 /* ---- Choix du type de compte ---- */
@@ -637,4 +566,833 @@ body.al-page .al-field select:focus {
     .al-forgot {
         white-space: normal;
     }
+}
+
+/* ======================================================================
+   Version compacte : connexion et inscriptions tiennent dans un écran
+   de téléphone (≈ 667 px de haut), sans défiler.
+   ====================================================================== */
+body.al-page .auth-hub-shell {
+    gap: 10px;
+    padding: 12px 16px 16px;
+}
+
+body.al-page .mc-v2-shop-promo {
+    height: 72px;
+    max-height: 72px;
+}
+
+body.al-page .mc-v2-shop-promo > * {
+    max-height: 72px;
+}
+
+.al-card {
+    padding: 18px 20px 18px;
+}
+
+.al-head {
+    margin-bottom: 12px;
+}
+
+.al-title {
+    font-size: 22px;
+}
+
+.al-sub {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.al-field {
+    margin-bottom: 10px;
+}
+
+body.al-page .al-field input,
+body.al-page .al-field select,
+body.al-page .al-field .auth-select {
+    height: 48px;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+body.al-page .al-field--password input {
+    padding-right: 48px;
+}
+
+.al-row {
+    margin: 0 0 12px;
+}
+
+.al-submit {
+    height: 50px;
+    font-size: 17px;
+}
+
+.al-sep {
+    margin: 14px 0 10px;
+    font-size: 13px;
+}
+
+/* Apple / Google : une ligne basse, icône à côté du nom */
+.al-page .social-auth--tiles .google-auth-btn,
+.al-page .social-auth--tiles .apple-auth-btn {
+    flex-direction: row;
+    gap: 10px;
+    height: 48px;
+    border-radius: 999px;
+    font-size: 15px;
+}
+
+.al-page .social-auth--tiles .google-auth-btn__icon,
+.al-page .social-auth--tiles .apple-auth-btn__icon {
+    width: 22px;
+    height: 22px;
+    font-size: 20px;
+}
+
+.al-page .social-auth--tiles .google-auth-btn__icon img,
+.al-page .social-auth--tiles .google-auth-btn__icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.al-signup {
+    margin: 14px 0 0;
+    font-size: 14px;
+}
+
+/* Deux champs côte à côte (code PIN + confirmation, pays + région) */
+.al-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+body.al-page .al-pair .al-field input,
+body.al-page .al-pair .al-field select {
+    font-size: 15px;
+}
+
+/* Inscription vendeur en deux étapes : pastilles numérotées reliées par une ligne */
+.al-stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--al-field);
+    list-style: none;
+}
+
+.al-stepper__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--al-muted);
+}
+
+.al-stepper__dot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid #d0d5dd;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--al-muted);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.al-stepper__dot .fa-check {
+    display: none;
+    font-size: 12px;
+}
+
+.al-stepper__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.al-stepper__text small {
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.8;
+}
+
+.al-stepper__line {
+    flex: 1;
+    min-width: 16px;
+    height: 3px;
+    border-radius: 3px;
+    background: #d0d5dd;
+    overflow: hidden;
+}
+
+.al-stepper__line span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--al-orange);
+    transition: width 0.3s ease;
+}
+
+/* Étape en cours */
+.al-stepper__item[aria-current="step"] {
+    color: var(--al-ink);
+}
+
+.al-stepper__item[aria-current="step"] .al-stepper__dot {
+    border-color: var(--al-orange);
+    background: var(--al-orange);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.18);
+}
+
+/* Étape 1 terminée (on est à l'étape 2) */
+.al-form[data-etape="2"] .al-stepper__item[data-step="1"] .al-stepper__dot {
+    border-color: #17b26a;
+    background: #17b26a;
+    color: #fff;
+}
+
+.al-form[data-etape="2"] .al-stepper__item[data-step="1"] .al-stepper__num {
+    display: none;
+}
+
+.al-form[data-etape="2"] .al-stepper__item[data-step="1"] .fa-check {
+    display: inline;
+}
+
+.al-form[data-etape="2"] .al-stepper__item[data-step="1"] {
+    color: #067647;
+}
+
+.al-form[data-etape="2"] .al-stepper__line span {
+    width: 100%;
+}
+
+/* Petits téléphones : « Boutique » / « Accès », sans la mention « Étape 1 » */
+@media (max-width: 359px) {
+    .al-stepper {
+        gap: 6px;
+        padding: 8px 10px;
+    }
+
+    .al-stepper__text small {
+        display: none;
+    }
+
+    .al-stepper__votre {
+        display: none;
+    }
+
+    .al-stepper__text > span {
+        display: block;
+    }
+
+    .al-stepper__text > span::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+/* Sans JavaScript, les deux étapes restent visibles l'une sous l'autre */
+.al-form.is-etapes .al-etape {
+    display: none;
+}
+
+.al-form.is-etapes[data-etape="1"] .al-etape[data-etape="1"],
+.al-form.is-etapes[data-etape="2"] .al-etape[data-etape="2"] {
+    display: block;
+}
+
+.al-etape {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.al-etape__actions {
+    display: flex;
+    gap: 10px;
+}
+
+.al-etape__actions .al-submit {
+    flex: 1;
+}
+
+.al-back {
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border: 1.5px solid var(--al-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--al-ink);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.al-form:not(.is-etapes) .al-back,
+.al-form:not(.is-etapes) .al-next,
+.al-form:not(.is-etapes) .al-stepper {
+    display: none;
+}
+
+@media (max-width: 520px) {
+    body.al-page .auth-hub-shell {
+        padding: 10px 16px 16px;
+    }
+
+    .al-card {
+        padding: 8px 0 0;
+    }
+
+    .al-title {
+        font-size: 22px;
+    }
+}
+
+/* L'ancien style des formulaires d'inscription ajoutait un écart en plus de la marge des champs */
+body.al-page .auth-inscription-form {
+    gap: 0;
+}
+
+/* ======================================================================
+   Version 3 : formes nettes (coins de 10 px, plus de pilules),
+   intitulés au-dessus des champs, deux boutons « numéro / e-mail »
+   et section du code de confirmation.
+   ====================================================================== */
+body.al-page {
+    --al-r: 10px;
+    --al-border: #d0d5dd;
+    --al-brand-soft: rgba(53, 100, 166, 0.07);
+    background: #f4f6f9;
+}
+
+.al-card {
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px rgba(16, 24, 40, 0.06);
+}
+
+.al-head {
+    margin-bottom: 16px;
+    text-align: left;
+}
+
+.al-title {
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.al-sub {
+    margin: 4px 0 0;
+    max-width: none;
+    font-size: 14px;
+}
+
+/* Intitulés visibles */
+.al-label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--al-ink);
+}
+
+.al-field {
+    margin-bottom: 14px;
+}
+
+body.al-page .al-field input,
+body.al-page .al-field select,
+body.al-page .al-field .auth-select {
+    height: 48px;
+    padding-left: 14px;
+    padding-right: 14px;
+    border: 1px solid var(--al-border);
+    border-radius: var(--al-r);
+    background: #fff !important;
+    font-size: 16px;
+}
+
+body.al-page .al-field--password input {
+    padding-right: 48px;
+}
+
+body.al-page .al-field input:focus,
+body.al-page .al-field select:focus {
+    border-color: var(--al-brand);
+    box-shadow: 0 0 0 3px rgba(53, 100, 166, 0.15);
+}
+
+body.al-page .al-field input[readonly] {
+    background: #f9fafb !important;
+    color: var(--al-muted);
+}
+
+.al-field.input-wrapper--intl-tel .iti__selected-country,
+.al-field.input-wrapper--intl-tel .iti__flag-container {
+    border-radius: var(--al-r) 0 0 var(--al-r);
+}
+
+.al-eye {
+    right: 4px;
+    border-radius: 8px;
+}
+
+.al-hint {
+    margin: -6px 0 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--al-muted);
+}
+
+/* Deux boutons de mode, côte à côte */
+.al-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 0 18px;
+}
+
+.al-mode {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 10px;
+    border: 1px solid var(--al-border);
+    border-radius: var(--al-r);
+    background: #fff;
+    color: var(--al-text);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.al-mode i {
+    font-size: 15px;
+    color: var(--al-muted);
+}
+
+.al-mode:hover {
+    border-color: #98a2b3;
+}
+
+.al-mode.is-active {
+    border-color: var(--al-brand);
+    background: var(--al-brand-soft);
+    color: var(--al-brand);
+    box-shadow: inset 0 0 0 1px var(--al-brand);
+}
+
+.al-mode.is-active i {
+    color: var(--al-brand);
+}
+
+.al-mode:focus-visible {
+    outline: 2px solid var(--al-brand);
+    outline-offset: 2px;
+}
+
+.al-check input {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+}
+
+/* Boutons */
+.al-submit {
+    height: 48px;
+    border-radius: var(--al-r);
+    background: var(--al-brand);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+.al-submit:hover {
+    transform: none;
+    background: var(--al-brand-dark);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+.al-submit.is-busy {
+    position: relative;
+    color: transparent;
+}
+
+.al-submit.is-busy::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: alBusySpin 0.7s linear infinite;
+}
+
+@keyframes alBusySpin {
+    to { transform: rotate(360deg); }
+}
+
+.al-submit--ghost {
+    background: #fff;
+    color: var(--al-ink);
+    border: 1px solid var(--al-border);
+    box-shadow: none;
+}
+
+.al-submit--ghost:hover {
+    background: #f9fafb;
+}
+
+.al-back {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--al-border);
+    border-radius: var(--al-r);
+}
+
+.al-sep {
+    margin: 18px 0 12px;
+}
+
+.al-page .social-auth--tiles .google-auth-btn,
+.al-page .social-auth--tiles .apple-auth-btn {
+    height: 46px;
+    border: 1px solid var(--al-border);
+    border-radius: var(--al-r);
+    box-shadow: none;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.al-page .social-auth--tiles .google-auth-btn:hover,
+.al-page .social-auth--tiles .apple-auth-btn:hover {
+    border-color: #98a2b3;
+    box-shadow: none;
+    transform: none;
+}
+
+.al-signup {
+    margin-top: 18px;
+}
+
+.al-messages .error-message,
+.al-messages .success-message {
+    border-radius: var(--al-r);
+}
+
+/* Section du code : s'ouvre sous l'adresse */
+.al-otp {
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 1px solid var(--al-line);
+    border-left: 3px solid var(--al-brand);
+    border-radius: var(--al-r);
+    background: #f9fafb;
+    animation: alOtpIn 0.22s ease-out;
+}
+
+@keyframes alOtpIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.al-otp__sent {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--al-text);
+    word-break: break-word;
+}
+
+.al-otp__sent i {
+    margin-top: 2px;
+    color: var(--al-brand);
+}
+
+.al-otp__sent strong {
+    color: var(--al-ink);
+}
+
+body.al-page .al-otp__input {
+    display: block;
+    width: 100%;
+    height: 56px;
+    padding: 0 12px;
+    border: 1px solid var(--al-border);
+    border-radius: var(--al-r);
+    background: #fff;
+    font: inherit;
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.55em;
+    text-indent: 0.55em;
+    text-align: center;
+    color: var(--al-ink);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+body.al-page .al-otp__input::placeholder {
+    color: #c3cad4;
+}
+
+body.al-page .al-otp__input:focus {
+    border-color: var(--al-brand);
+    box-shadow: 0 0 0 3px rgba(53, 100, 166, 0.15);
+}
+
+.al-otp__help {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--al-muted);
+}
+
+.al-otp__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-top: 10px;
+}
+
+.al-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--al-brand);
+    cursor: pointer;
+}
+
+.al-link:disabled {
+    color: #98a2b3;
+    cursor: default;
+}
+
+.al-link--muted {
+    color: var(--al-muted);
+}
+
+.al-otp-msg {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--al-r);
+    font-size: 13.5px;
+    line-height: 1.45;
+    white-space: pre-line;
+}
+
+.al-otp-msg.is-ok {
+    background: #ecfdf3;
+    color: #067647;
+}
+
+.al-otp-msg.is-err {
+    background: #fef3f2;
+    color: #b42318;
+}
+
+/* Cartes « client / vendeur » et étapes, au même rayon */
+.al-choice {
+    border-radius: 12px;
+}
+
+.al-choice__icon {
+    border-radius: var(--al-r);
+}
+
+.al-stepper {
+    border-radius: 12px;
+}
+
+@media (max-width: 520px) {
+    body.al-page {
+        background: #fff;
+    }
+
+    .al-card {
+        padding: 8px 0 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .al-title {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 340px) {
+    .al-mode {
+        font-size: 13.5px;
+        gap: 6px;
+    }
+
+    body.al-page .al-otp__input {
+        letter-spacing: 0.4em;
+        text-indent: 0.4em;
+    }
+}
+
+/* Le style hérité du champ téléphone (auth-connexion.css) retire bordure et coins */
+body.al-page .al-field.input-wrapper--intl-tel .iti__tel-input {
+    height: 48px;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-right: 14px !important;
+    border: 1px solid var(--al-border) !important;
+    border-radius: var(--al-r) !important;
+    background: #fff !important;
+    font-size: 16px !important;
+}
+
+body.al-page .al-field.input-wrapper--intl-tel .iti__tel-input:focus {
+    border-color: var(--al-brand) !important;
+    box-shadow: 0 0 0 3px rgba(53, 100, 166, 0.15) !important;
+}
+
+/* Un ancien style met les formulaires en colonne avec un écart : les marges des champs suffisent */
+body.al-page form.al-form {
+    display: block;
+}
+
+form.al-form.is-code .al-hint {
+    display: none;
+}
+
+body.al-page .al-field.input-wrapper--intl-tel .iti {
+    border: 0 !important;
+    border-radius: var(--al-r) !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+}
+
+/* Page d'activation d'un administrateur invité */
+.al-invite {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--al-line);
+    border-radius: var(--al-r);
+    background: #f9fafb;
+}
+
+.al-invite__ligne {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 4px 0;
+    font-size: 14.5px;
+    color: var(--al-ink);
+    word-break: break-word;
+}
+
+.al-invite__ligne i {
+    width: 16px;
+    color: var(--al-brand);
+}
+
+.al-hint--after {
+    margin: 12px 0 0;
+}
+
+/* Vérification du numéro WhatsApp après connexion par numéro */
+
+.wa-numero {
+    margin: 0 0 4px;
+    padding: 14px;
+    border: 1px solid var(--al-line);
+    border-radius: var(--al-r);
+    background: #f9fafb;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    text-align: center;
+    color: var(--al-ink);
+}
+
+.wa-question {
+    margin: 14px 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--al-ink);
+}
+
+.wa-non {
+    margin-top: 10px;
+}
+
+.wa-retour,
+.wa-plus-tard {
+    display: block;
+    margin: 12px auto 0;
+}
+
+/* Une étape cachée reste cachée, même quand c'est un formulaire */
+body.al-page [hidden] {
+    display: none !important;
+}
+
+/* Indicatif affiché à côté du drapeau (on tape seulement le numéro national) */
+body.al-page .al-field.input-wrapper--intl-tel .iti__country-container {
+    padding: 0;
+}
+
+body.al-page .al-field.input-wrapper--intl-tel .iti__selected-country {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    gap: 6px;
+    padding: 0 12px 0 14px;
+    border-right: 1px solid var(--al-line);
+    background: transparent;
+}
+
+body.al-page .al-field.input-wrapper--intl-tel .iti__selected-dial-code {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--al-ink);
+}
+
+.al-hint a {
+    font-weight: 600;
+    color: var(--al-brand);
+    text-decoration: none;
+}
+
+.al-hint a:hover {
+    text-decoration: underline;
 }

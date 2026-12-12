@@ -30,7 +30,8 @@ function marketplace_countries_list(): array
 function marketplace_countries_nav_list(): array
 {
     $all = marketplace_countries_list();
-    $order = ['CI', 'GA', 'SN'];
+    /* Sénégal en tête, puis les autres pays */
+    $order = ['SN', 'CI', 'GA'];
     $out = [];
     foreach ($order as $code) {
         if (isset($all[$code])) {

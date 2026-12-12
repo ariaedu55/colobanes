@@ -54,7 +54,7 @@ if (!function_exists('product_share_accroche')) {
         if ($boutique !== '') {
             $txt .= ' Vendu par ' . $boutique . '.';
         }
-        return $txt . ' Commande en quelques clics sur la marketplace du Sénégal.';
+        return $txt . ' Commande en quelques clics sur COLObanes, le marketplace global.';
     }
 }
 
