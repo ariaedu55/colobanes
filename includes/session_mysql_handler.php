@@ -46,6 +46,11 @@ if (!function_exists('php_session_mysql_ensure_table')) {
         if ($ready) {
             return true;
         }
+        require_once __DIR__ . '/schema_runtime_cache.php';
+        if (schema_runtime_module_ready('php_sessions')) {
+            $ready = true;
+            return true;
+        }
 
         try {
             $db->exec(
@@ -57,6 +62,7 @@ if (!function_exists('php_session_mysql_ensure_table')) {
                     KEY `idx_php_sessions_last_activity` (`last_activity`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
             );
+            schema_runtime_mark_module_ready('php_sessions');
             $ready = true;
             return true;
         } catch (Throwable $e) {

@@ -20,7 +20,7 @@ $prix_affichage = !empty($produit['prix_promotion']) && $produit['prix_promotion
 $has_promotion = !empty($produit['prix_promotion']) && $produit['prix_promotion'] < $produit['prix'];
 $nom = (string) ($produit['nom'] ?? 'Produit');
 ?>
-<article class="mp-new-card">
+<article class="cfab-host mp-new-card">
     <a href="produit.php?id=<?php echo $pid; ?>&amp;mp_ref=home_new" class="mp-new-card-link">
         <div class="mp-new-card-img">
             <span class="mp-new-badge" aria-label="Nouveau">Nouveau</span>
@@ -43,16 +43,10 @@ $nom = (string) ($produit['nom'] ?? 'Produit');
         <p class="mp-new-old-price"><?php echo number_format((float) $produit['prix'], 0, ',', ' '); ?> FCFA</p>
         <?php endif; ?>
     </a>
-    <form method="POST" action="/add-to-panier.php" class="mp-new-cart">
-        <?php
-        if (!function_exists('site_add_to_panier_hidden_fields')) {
-            require_once __DIR__ . '/../site_csrf.php';
-        }
-        site_add_to_panier_hidden_fields();
-        ?>
-        <input type="hidden" name="produit_id" value="<?php echo $pid; ?>">
-        <input type="hidden" name="quantite" value="1">
-        <input type="hidden" name="return_url" value="<?php echo htmlspecialchars($return_url); ?>">
-        <button type="submit" class="mp-new-cart-btn"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Ajouter</button>
-    </form>
+    <?php
+    $cfab_pid = $pid;
+    $cfab_nom = $nom;
+    $cfab_return_url = $return_url;
+    require __DIR__ . '/cart_fab_form.php';
+    ?>
 </article>

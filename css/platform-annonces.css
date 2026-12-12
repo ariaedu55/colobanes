@@ -106,3 +106,29 @@
   opacity: 0.45;
   margin-bottom: 0.65rem;
 }
+
+/* Bouton WhatsApp d'une annonce (le numéro n'est jamais affiché) */
+.pa-card__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.3);
+}
+
+.pa-card__whatsapp:hover {
+  background: #1ebe5a;
+  color: #fff;
+}
+
+.pa-card__whatsapp .fa-whatsapp {
+  font-size: 1.15em;
+}

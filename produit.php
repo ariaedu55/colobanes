@@ -108,6 +108,31 @@ if ($produit_generale_id <= 0 && function_exists('categories_has_categorie_gener
 }
 
 $similaires_affichage = 8;
+/* Fil d'Ariane : nom du rayon */
+$produit_rayon_nom = '';
+$produit_rayon_href = '';
+if ($produit_generale_id > 0) {
+    try {
+        global $db;
+        if (isset($db) && $db instanceof PDO) {
+            $st_rn = $db->prepare('SELECT nom FROM categories_generales WHERE id = ? LIMIT 1');
+            $st_rn->execute([$produit_generale_id]);
+            $produit_rayon_nom = (string) ($st_rn->fetchColumn() ?: '');
+        }
+    } catch (Throwable $e) {
+        $produit_rayon_nom = '';
+    }
+    if ($produit_rayon_nom !== '') {
+        if (!function_exists('nav_categorie_generale_href') && is_file(__DIR__ . '/includes/marketplace_helpers.php')) {
+            require_once __DIR__ . '/includes/marketplace_helpers.php';
+        }
+        $produit_rayon_href = function_exists('nav_categorie_generale_href')
+            ? nav_categorie_generale_href($produit_generale_id)
+            : '/categorie.php?generale=' . $produit_generale_id;
+        $produit_rayon_nom = mb_strtoupper(mb_substr(mb_strtolower($produit_rayon_nom, 'UTF-8'), 0, 1, 'UTF-8'), 'UTF-8')
+            . mb_substr(mb_strtolower($produit_rayon_nom, 'UTF-8'), 1, null, 'UTF-8');
+    }
+}
 require_once __DIR__ . '/includes/produits_similaires_engine.php';
 $produits_similaires = get_produits_similaires_recommandes($produit, $produit_generale_id, $similaires_affichage, 30);
 if (empty($produits_similaires)) {
@@ -204,7 +229,7 @@ $base = get_site_base_url();
 $seo_title = $produit['nom'] . ' — ' . SITE_BRAND_NAME . ' | ' . $produit_boutique_nom;
 $desc = !empty($produit['description'])
     ? strip_tags($produit['description'])
-    : $produit['nom'] . ' — en vente sur ' . SITE_BRAND_NAME . ' (boutique ' . $produit_boutique_nom . '). Marketplace Sénégal, achat en ligne.';
+    : $produit['nom'] . ' — en vente sur ' . SITE_BRAND_NAME . ' (boutique ' . $produit_boutique_nom . '). Global Marketplace, achat en ligne.';
 $seo_description = mb_substr($desc, 0, 160);
 $seo_keywords = site_brand_seo_keywords_default() . ', ' . $produit['nom'] . ', ' . $produit_boutique_nom;
 $seo_canonical = $base . '/produit.php?id=' . (int) $produit['id'];
@@ -2529,6 +2554,7 @@ $seo_json_ld_blocks = [
             }
         }
     </style>
+    <link rel="stylesheet" href="<?php echo htmlspecialchars(app_url('/css/produit-v2.css') . '?v=' . (int) @filemtime(__DIR__ . '/css/produit-v2.css'), ENT_QUOTES, 'UTF-8'); ?>">
 </head>
 
 <body>
@@ -2536,6 +2562,16 @@ $seo_json_ld_blocks = [
     <?php include('nav_bar.php') ?>
 
     <div class="produit-detail-container">
+
+        <div class="pd-crumbs" role="navigation" aria-label="Fil d'Ariane">
+            <a href="/index.php">Accueil</a>
+            <?php if ($produit_rayon_nom !== ''): ?>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <a href="<?php echo htmlspecialchars($produit_rayon_href, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($produit_rayon_nom, ENT_QUOTES, 'UTF-8'); ?></a>
+            <?php endif; ?>
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page"><?php echo htmlspecialchars($produit['nom']); ?></span>
+        </div>
 
         <aside class="produit-boutique-rail" aria-label="Boutique du vendeur">
             <div class="produit-boutique-rail__inner">
@@ -2556,16 +2592,16 @@ $seo_json_ld_blocks = [
                     </div>
                     <p class="produit-boutique-rail__nom">
                         <span class="produit-boutique-rail__nom-text"><?php echo htmlspecialchars($produit_boutique_nom); ?></span>
-                        <?php if ($produit_boutique_cert_niveau): ?>
+                            <?php if ($produit_boutique_cert_niveau): ?>
                         <?php $rail_cert_label = 'Boutique certifiée ' . ucfirst((string) $produit_boutique_cert_niveau); ?>
                         <span class="produit-boutique-rail__cert produit-boutique-rail__cert--<?php echo htmlspecialchars((string) $produit_boutique_cert_niveau, ENT_QUOTES, 'UTF-8'); ?>"
                             role="img" title="<?php echo htmlspecialchars($rail_cert_label, ENT_QUOTES, 'UTF-8'); ?>"
                             aria-label="<?php echo htmlspecialchars($rail_cert_label, ENT_QUOTES, 'UTF-8'); ?>">
                             <i class="fas fa-circle-check" aria-hidden="true"></i>
                         </span>
-                        <?php endif; ?>
-                    </p>
-                </div>
+                            <?php endif; ?>
+                        </p>
+                    </div>
                 <div class="produit-boutique-rail__actions">
                     <?php if ($produit_boutique_peut_abonner): ?>
                         <?php if (!empty($_SESSION['user_id'])): ?>
@@ -2630,7 +2666,7 @@ $seo_json_ld_blocks = [
                                 <?php foreach ($galerie_images as $idx => $img_path): ?>
                                     <button type="button" class="gallery-thumb <?php echo $idx === 0 ? 'active' : ''; ?>"
                                         data-index="<?php echo $idx; ?>"
-                                        data-src="<?php echo htmlspecialchars(upload_image_url($img_path, 'original')); ?>">
+                                        data-src="<?php echo htmlspecialchars(upload_image_url($img_path, 'md')); ?>">
                                         <img src="<?php echo htmlspecialchars(upload_image_url($img_path, 'sm')); ?>"
                                             alt="Vue <?php echo $idx + 1; ?>" onerror="this.src='<?php echo htmlspecialchars(upload_image_fallback_url(), ENT_QUOTES, 'UTF-8'); ?>'">
                                     </button>
@@ -2652,29 +2688,11 @@ $seo_json_ld_blocks = [
                         $return_url = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : app_url('/produit.php?id=' . (int) $produit_id);
                         require __DIR__ . '/includes/partials/mp_favori_button.php';
                         ?>
-                        <img src="<?php echo htmlspecialchars(upload_image_url($galerie_images[0] ?? $produit['image_principale'] ?? '', 'original')); ?>"
+                        <img src="<?php echo htmlspecialchars(upload_image_url($galerie_images[0] ?? $produit['image_principale'] ?? '', 'md')); ?>"
                             alt="<?php echo htmlspecialchars($produit['nom']); ?>" class="produit-image-main"
                             id="produit-image-main" onerror="this.src='<?php echo htmlspecialchars(upload_image_fallback_url(), ENT_QUOTES, 'UTF-8'); ?>'">
                     </div>
                 </div>
-                <?php if ($produit_tailles_sous_image): ?>
-                <div class="produit-tailles-sous-image taille-options-list" id="produit-tailles-sous-image" data-taille-required="1">
-                    <p class="produit-tailles-sous-image__label">Taille <span class="required" aria-hidden="true">*</span></p>
-                    <p class="produit-tailles-sous-image__err" id="produit-taille-err" hidden role="alert">Choisissez une taille pour continuer.</p>
-                    <div class="produit-tailles-sous-image__chips options-list-select">
-                        <?php foreach ($taille_options as $ti => $opt): ?>
-                        <label class="produit-tailles-sous-image__chip option-swatch-select<?php echo (count($taille_options) === 1) ? ' selected' : ''; ?>"
-                            data-value="<?php echo htmlspecialchars($opt['v'], ENT_QUOTES, 'UTF-8'); ?>"
-                            data-surcout="<?php echo (float) ($opt['s'] ?? 0); ?>">
-                            <input type="radio" form="add-to-panier-form" name="option_taille"
-                                value="<?php echo htmlspecialchars($opt['v'], ENT_QUOTES, 'UTF-8'); ?>"
-                                <?php echo (count($taille_options) === 1) ? 'checked' : ''; ?>>
-                            <span class="option-swatch-text"><?php echo htmlspecialchars($opt['v']); ?><?php echo ($opt['s'] ?? 0) > 0 ? ' (+' . number_format($opt['s'], 0, ',', ' ') . ' FCFA)' : ''; ?></span>
-                        </label>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
             </div>
 
             <!-- Section Informations (détails produit) -->
@@ -2689,6 +2707,7 @@ $seo_json_ld_blocks = [
                     require __DIR__ . '/includes/partials/product_rating_stars.php';
                     ?>
                 <?php endif; ?>
+
 
                 <!-- Prix -->
                 <div class="produit-prix-section">
@@ -2858,12 +2877,28 @@ $seo_json_ld_blocks = [
                     </div>
                 <?php endif; ?>
 
-                <!-- Description -->
-                <?php require __DIR__ . '/includes/partials/produit_description_block.php'; ?>
 
 
 
 
+                <?php if ($produit_tailles_sous_image): ?>
+                <div class="produit-tailles-sous-image taille-options-list" id="produit-tailles-sous-image" data-taille-required="1">
+                    <p class="produit-tailles-sous-image__label">Taille <span class="required" aria-hidden="true">*</span></p>
+                    <p class="produit-tailles-sous-image__err" id="produit-taille-err" hidden role="alert">Choisissez une taille pour continuer.</p>
+                    <div class="produit-tailles-sous-image__chips options-list-select">
+                        <?php foreach ($taille_options as $ti => $opt): ?>
+                        <label class="produit-tailles-sous-image__chip option-swatch-select<?php echo (count($taille_options) === 1) ? ' selected' : ''; ?>"
+                            data-value="<?php echo htmlspecialchars($opt['v'], ENT_QUOTES, 'UTF-8'); ?>"
+                            data-surcout="<?php echo (float) ($opt['s'] ?? 0); ?>">
+                            <input type="radio" form="add-to-panier-form" name="option_taille"
+                                value="<?php echo htmlspecialchars($opt['v'], ENT_QUOTES, 'UTF-8'); ?>"
+                                <?php echo (count($taille_options) === 1) ? 'checked' : ''; ?>>
+                            <span class="option-swatch-text"><?php echo htmlspecialchars($opt['v']); ?><?php echo ($opt['s'] ?? 0) > 0 ? ' (+' . number_format($opt['s'], 0, ',', ' ') . ' FCFA)' : ''; ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
                 <!-- Options (couleur, poids, taille) : affichées pour tous les utilisateurs -->
                 <form method="POST" action="produit.php?id=<?php echo (int) $produit_id; ?>" id="add-to-panier-form" class="produit-add-form">
                     <input type="hidden" name="action" value="add_to_panier">
@@ -3023,7 +3058,7 @@ $seo_json_ld_blocks = [
                     <input type="hidden" name="option_prix_unitaire" id="option-prix-unitaire"
                         value="<?php echo $prix_affichage; ?>">
                     <div class="quantite-section">
-                        <label class="quantite-label">Quantité:</label>
+                        <label class="quantite-label" for="quantite">Quantité</label>
                         <div class="quantite-controls">
                             <div class="quantite-input-wrapper">
                                 <button type="button" class="quantite-btn" id="decrease-qty">-</button>
@@ -3051,7 +3086,7 @@ $seo_json_ld_blocks = [
 
                     <div class="produit-checkout-row">
                         <div class="prix-total-section">
-                            <div class="prix-total-label">Prix total:</div>
+                            <div class="prix-total-label">Prix</div>
                             <div class="prix-total-value" id="prix-total">
                                 <?php echo number_format($prix_affichage, 0, ',', ' '); ?> FCFA
                             </div>
@@ -3062,6 +3097,9 @@ $seo_json_ld_blocks = [
                         </button>
                     </div>
                 </form>
+
+                <!-- Description -->
+                <?php require __DIR__ . '/includes/partials/produit_description_block.php'; ?>
 
                 <!-- Description (en bas) -->
                 <!-- <?php if (!empty($produit['description'])): ?>

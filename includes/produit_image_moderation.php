@@ -163,7 +163,6 @@ function produit_image_moderation_sightengine_scan($absolute_path, array $cfg)
     ]);
     $body = curl_exec($ch);
     $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $http < 200 || $http >= 300) {
         return [
             'action' => 'review',
@@ -293,7 +292,6 @@ function produit_image_moderation_google_vision_scan($absolute_path, array $cfg)
     ]);
     $body = curl_exec($ch);
     $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $http < 200 || $http >= 300) {
         return [
             'action' => 'review',

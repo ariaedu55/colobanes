@@ -432,6 +432,17 @@ function sb_boutiques_page_url($pageNum) {
                                         <input type="hidden" name="return_p" value="<?php echo (int) $page; ?>">
                                         <button type="submit" class="sa-btn-action sa-btn-action--primary"><i class="fas fa-check" aria-hidden="true"></i> Réactiver</button>
                                     </form>
+                                    <form method="post" action="supprimer.php" class="sa-btq-row__form" onsubmit="return confirm('Supprimer cette boutique ? La suppression est définitive. Si elle possède des commandes ou des ventes, son historique est conservé et la boutique est archivée.');">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="vendeur_id" value="<?php echo (int) $b['id']; ?>">
+                                        <input type="hidden" name="return_q" value="<?php echo htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="return_pays" value="<?php echo htmlspecialchars($pays_tab, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="return_statut" value="<?php echo htmlspecialchars($statut_filtre, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="return_cert" value="<?php echo htmlspecialchars($cert_tab, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="return_per" value="<?php echo (int) $per_page; ?>">
+                                        <input type="hidden" name="return_p" value="<?php echo (int) $page; ?>">
+                                        <button type="submit" class="sa-btn-action sa-btn-action--danger-solid" aria-label="Supprimer la boutique <?php echo htmlspecialchars($btq_nom, ENT_QUOTES, 'UTF-8'); ?>"><i class="fas fa-trash" aria-hidden="true"></i> Supprimer</button>
+                                    </form>
                                 <?php endif; ?>
                             </div>
                         </div>

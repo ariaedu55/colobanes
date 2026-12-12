@@ -24,6 +24,9 @@ $__role = admin_normalize_role_for_route($_SESSION['admin_role'] ?? 'admin');
 $__is_collab = admin_is_vendeur_collaborateur();
 $__is_vendeur_owner = ($__role === 'vendeur' && !$__is_collab);
 $__show_internal_admins = ($__role !== 'vendeur');
+/* RH : consultation seule des comptes internes. L'attribution d'un rôle
+   admin/plateforme et la désactivation d'un admin restent réservées aux admins. */
+$__can_manage_internal_admins = in_array($__role, ['admin', 'plateforme'], true);
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
@@ -75,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $error_message = 'Impossible de modifier ce compte.';
         }
-    } elseif (!empty($_POST['admin_id']) && $__show_internal_admins) {
+    } elseif (!empty($_POST['admin_id']) && $__show_internal_admins && $__can_manage_internal_admins) {
         $admin_id = isset($_POST['admin_id']) ? (int) $_POST['admin_id'] : 0;
 
         if ($admin_id > 0) {
@@ -344,11 +347,11 @@ $admins_actifs = count(array_filter($admins, function ($a) {
                         </div>
                         <div class="user-header">
                             <div class="user-avatar">
-                                <?php echo strtoupper(substr($admin['prenom'], 0, 1)); ?>
+                                <?php echo strtoupper(substr((string) ($admin['prenom'] ?? ''), 0, 1)); ?>
                             </div>
                             <div class="user-info">
-                                <div class="user-name"><?php echo htmlspecialchars($admin['prenom'] . ' ' . $admin['nom']); ?></div>
-                                <div class="user-email"><?php echo htmlspecialchars($admin['email']); ?></div>
+                                <div class="user-name"><?php echo htmlspecialchars(trim((string) ($admin['prenom'] ?? '') . ' ' . (string) ($admin['nom'] ?? ''))); ?></div>
+                                <div class="user-email"><?php echo htmlspecialchars((string) ($admin['email'] ?? '')); ?></div>
                             </div>
                         </div>
                     </div>
@@ -369,7 +372,7 @@ $admins_actifs = count(array_filter($admins, function ($a) {
                             <a href="employe-activite.php?admin_id=<?php echo (int) $admin['id']; ?>" class="btn-action btn-role">
                                 <i class="fas fa-chart-line"></i> Activité
                             </a>
-                        <?php if (!$is_self): ?>
+                        <?php if (!$is_self && $__can_manage_internal_admins): ?>
                         <?php if ($admin['statut'] === 'actif'): ?>
                             <form method="POST" action="" class="user-action-form">
                                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['admin_csrf'], ENT_QUOTES, 'UTF-8'); ?>">
@@ -408,8 +411,10 @@ $admins_actifs = count(array_filter($admins, function ($a) {
                                 <i class="fas fa-save"></i> Enregistrer le rôle
                             </button>
                         </form>
-                        <?php else: ?>
+                        <?php elseif ($is_self): ?>
                         <span class="btn-action btn-self"><i class="fas fa-user"></i> Votre compte</span>
+                        <?php else: ?>
+                        <span class="btn-action btn-self"><i class="fas fa-lock"></i> Lecture seule</span>
                         <?php endif; ?>
                         </div>
                     </div>

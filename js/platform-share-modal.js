@@ -238,9 +238,9 @@
         if (cible) {
             copyText(state.url).then(function () {
                 flashCopyButton();
-                showShareNote('Lien copié ✓ Collez-le dans votre message ou votre story ' + cible.nom + '.');
+                showShareNote('Lien copié. Collez-le dans votre message ou votre story ' + cible.nom + '.');
             }).catch(function () {
-                showShareNote('Copiez le lien ci-dessous, puis collez-le sur ' + cible.nom + '.');
+                showShareNote('Touchez « Copier le lien », puis collez le lien sur ' + cible.nom + '.');
             });
             openExternal(cible.href);
             return;
@@ -249,9 +249,16 @@
     }
 
     function copyText(text) {
+        /* Presse-papiers moderne, avec repli si le navigateur le refuse */
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            return navigator.clipboard.writeText(text);
+            return navigator.clipboard.writeText(text).catch(function () {
+                return copyTextLegacy(text);
+            });
         }
+        return copyTextLegacy(text);
+    }
+
+    function copyTextLegacy(text) {
         return new Promise(function (resolve, reject) {
             var ta = document.createElement('textarea');
             ta.value = text;
@@ -261,7 +268,9 @@
             document.body.appendChild(ta);
             ta.select();
             try {
-                document.execCommand('copy');
+                if (!document.execCommand('copy')) {
+                    throw new Error('copie refusée');
+                }
                 resolve();
             } catch (e) {
                 reject(e);
@@ -283,7 +292,7 @@
             icon.className = 'fas fa-check';
         }
         if (label) {
-            label.textContent = 'Copié';
+            label.textContent = 'Lien copié';
         }
         window.setTimeout(function () {
             btnCopy.classList.remove('is-copied');
@@ -291,7 +300,7 @@
                 icon.className = oldIconClass || 'fas fa-copy';
             }
             if (label) {
-                label.textContent = oldLabel || 'Copier';
+                label.textContent = oldLabel || 'Copier le lien';
             }
         }, 1800);
     }
@@ -301,14 +310,11 @@
             return;
         }
         copyText(state.url).then(flashCopyButton).catch(function () {
-            if (urlEl) {
-                var range = document.createRange();
-                range.selectNodeContents(urlEl);
-                var sel = window.getSelection();
-                if (sel) {
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                }
+            /* Copie bloquée par le navigateur : le lien s'affiche pour une copie à la main */
+            if (hintEl) {
+                hintEl.classList.remove('is-note');
+                hintEl.textContent = 'Copie bloquée par le navigateur. Lien : ' + state.url;
+                hintEl.hidden = false;
             }
         });
     }
@@ -321,6 +327,7 @@
         modal.setAttribute('aria-hidden', 'true');
         modal.hidden = true;
         document.body.style.overflow = '';
+        document.documentElement.classList.remove('prm-share-open');
         if (lastFocus && typeof lastFocus.focus === 'function') {
             lastFocus.focus();
         }
@@ -396,6 +403,8 @@
         modal.setAttribute('aria-hidden', 'false');
         modal.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        /* La bulle de l'assistante ne passe pas devant la fenêtre */
+        document.documentElement.classList.add('prm-share-open');
         var closeBtn = modal.querySelector('.prm-share-modal__close');
         if (closeBtn) {
             closeBtn.focus();

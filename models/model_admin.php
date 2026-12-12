@@ -546,11 +546,15 @@ function create_vendeur_boutique($identite, $email, $telephone, $password_hash, 
     $identite = trim((string) $identite);
     $boutique_nom = trim((string) $boutique_nom);
     $boutique_slug = trim((string) $boutique_slug);
-    $telephone = admin_normalize_telephone_for_storage($telephone);
-    if ($telephone === '') {
+    $email = $email !== null && trim((string) $email) !== '' ? trim((string) $email) : null;
+    /* Boutique créée par e-mail (code de vérification) : pas de téléphone */
+    $telephone = $telephone === null ? '' : admin_normalize_telephone_for_storage($telephone);
+    if ($telephone === '' && $email === null) {
         return false;
     }
-    $email = $email !== null && trim((string) $email) !== '' ? trim((string) $email) : null;
+    if ($telephone === '') {
+        $telephone = null;
+    }
     $boutique_region = $boutique_region !== null && trim((string) $boutique_region) !== ''
         ? trim((string) $boutique_region)
         : null;

@@ -2387,7 +2387,7 @@ function produit_statut_label(string $statut): string
     $map = [
         'actif' => 'Actif',
         'inactif' => 'Inactif',
-        'rupture_stock' => 'Rupture',
+        'rupture_stock' => 'Stock à 0',
         'bloque' => 'Bloqué',
     ];
     return $map[(string) $statut] ?? ucfirst((string) $statut);

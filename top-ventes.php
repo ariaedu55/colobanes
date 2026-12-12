@@ -42,6 +42,19 @@ $signal = function (array $p) {
     return $v > 0 ? ['fa-eye', $v . ' vue' . ($v > 1 ? 's' : ''), false] : ['', '', false];
 };
 
+/* Une ligne de cartes produits, puis le reste regroupé par rayon (cartes 2×2), comme l'accueil */
+require_once __DIR__ . '/includes/image_optimizer.php';
+require_once __DIR__ . '/includes/home_rayon_cards.php';
+/* Pas de ligne de produits : tout est en cartes par rayon (dans l'ordre du classement) */
+$produits_ligne = [];
+$mp_rayon_cards = rayon_cards_from_rows(
+    rayon_rows_attach_generale(array_values(array_filter($produits, static function ($p) {
+        return trim((string) ($p['image_principale'] ?? '')) !== '';
+    }))),
+    4,
+    true
+);
+
 $base = get_site_base_url();
 $seo_title = 'Top des ventes — ' . SITE_BRAND_NAME . ' | Les produits les plus achetés';
 $seo_description = 'Le classement des produits les plus achetés sur ' . SITE_BRAND_NAME . ', mis à jour à chaque commande.';
@@ -71,6 +84,7 @@ $lp_count = count($produits) . ' produit' . (count($produits) > 1 ? 's' : '');
     <link rel="stylesheet" href="/css/product-cards.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/mp-category-page.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/mp-list-page.css<?php echo asset_version_query(); ?>">
+    <link rel="stylesheet" href="/css/home-rayon-cards.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/home-rayon-cards.css'); ?>">
 </head>
 <body class="lp-body">
     <?php include __DIR__ . '/nav_bar.php'; ?>
@@ -85,17 +99,10 @@ $lp_count = count($produits) . ' produit' . (count($produits) > 1 ? 's' : '');
                     <a href="<?php echo htmlspecialchars(app_url('/produits.php'), ENT_QUOTES, 'UTF-8'); ?>">Voir le catalogue</a>
                 </div>
             <?php else: ?>
-                <?php if (count($rayons) > 1): ?>
-                <div class="lp-chips" role="toolbar" aria-label="Filtrer par rayon">
-                    <button type="button" class="lp-chip is-active" data-lp-filter="">Tous</button>
-                    <?php foreach (array_slice($rayons, 0, 10, true) as $rn => $nb): ?>
-                        <button type="button" class="lp-chip" data-lp-filter="<?php echo htmlspecialchars($rn, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($rayon_label($rn), ENT_QUOTES, 'UTF-8'); ?> <span><?php echo (int) $nb; ?></span></button>
-                    <?php endforeach; ?>
-                </div>
-                <?php endif; ?>
 
-                <div class="mp-grid lp-grid" id="lpGrid">
-                    <?php foreach ($produits as $i => $produit):
+                <?php if (!empty($produits_ligne)): ?>
+                <div class="mp-grid lp-grid lp-grid--une-ligne" id="lpGrid">
+                    <?php foreach ($produits_ligne as $i => $produit):
                         [$sicon, $stxt, $sold] = $signal($produit); ?>
                         <div class="lp-item" data-rayon="<?php echo htmlspecialchars(trim((string) ($produit['categorie_nom'] ?? '')), ENT_QUOTES, 'UTF-8'); ?>">
                             <span class="lp-rank<?php echo $i < 3 ? ' lp-rank--top' : ''; ?>">#<?php echo $i + 1; ?></span>
@@ -106,32 +113,20 @@ $lp_count = count($produits) . ' produit' . (count($produits) > 1 ? 's' : '');
                         </div>
                     <?php endforeach; ?>
                 </div>
-                <p class="lp-noresult" id="lpNoResult" hidden>Aucun produit dans ce rayon.</p>
+                <?php endif; ?>
+                <?php require __DIR__ . '/includes/partials/lp_une_ligne.php'; ?>
+
+                <?php
+                $mp_rayons_heading = 'Par rayon';
+                $mp_rayons_no_all_link = true;
+                $rc_mp_ref = 'top_ventes_rayon';
+                require __DIR__ . '/includes/partials/home_rayon_cards.php';
+                ?>
             <?php endif; ?>
         </div>
     </main>
 
     <?php include __DIR__ . '/footer.php'; ?>
 
-    <script>
-    (function () {
-        var chips = document.querySelectorAll('[data-lp-filter]');
-        var items = document.querySelectorAll('#lpGrid .lp-item');
-        var empty = document.getElementById('lpNoResult');
-        chips.forEach(function (chip) {
-            chip.addEventListener('click', function () {
-                var f = chip.getAttribute('data-lp-filter');
-                var shown = 0;
-                chips.forEach(function (c) { c.classList.toggle('is-active', c === chip); });
-                items.forEach(function (it) {
-                    var ok = f === '' || it.getAttribute('data-rayon') === f;
-                    it.hidden = !ok;
-                    if (ok) { shown++; }
-                });
-                if (empty) { empty.hidden = shown > 0; }
-            });
-        });
-    })();
-    </script>
 </body>
 </html>

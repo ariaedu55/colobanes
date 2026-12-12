@@ -151,7 +151,7 @@ $seo_description = mb_substr($desc_cat, 0, 160);
     <section class="section00">
         <section class="produit_vedetes">
             <div class="box1">
-                <h1><?php echo htmlspecialchars($categorie_nom); ?></h1>
+                <h2><?php echo htmlspecialchars($categorie_nom); ?></h2>
             </div>
 
             <?php if ($generale_id > 0 && !empty($genres_pour_filtre_rayon) && function_exists('nav_categorie_generale_genre_href')): ?>

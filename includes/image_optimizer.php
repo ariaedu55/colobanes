@@ -47,7 +47,6 @@ function image_optimizer_detect_mime($path) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo) {
             $mime = (string) finfo_file($finfo, $path);
-            finfo_close($finfo);
             if ($mime !== '') {
                 return $mime;
             }
@@ -125,6 +124,59 @@ function image_optimizer_save_webp($img, $dest_path, $quality = IMAGE_OPTIMIZER_
         return false;
     }
     return imagewebp($img, $dest_path, max(1, min(100, (int) $quality)));
+}
+
+/**
+ * Génère les variantes WebP manquantes d'un fichier existant (logos, bannières…).
+ * Les originaux ne sont pas modifiés. Utile pour les images uploadées avant
+ * l'optimiseur ou pour les dossiers qui n'en généraient pas.
+ *
+ * @param array<string,int> $specs suffix => largeur
+ * @return array<string,string> suffix => chemin absolu créé
+ */
+function image_optimizer_create_missing_variants(string $abs_path, array $specs = []): array
+{
+    if (!is_file($abs_path) || !image_optimizer_gd_available()) {
+        return [];
+    }
+    if ($specs === []) {
+        $specs = [
+            'sm' => defined('IMAGE_OPTIMIZER_SM_WIDTH') ? IMAGE_OPTIMIZER_SM_WIDTH : 400,
+            'md' => defined('IMAGE_OPTIMIZER_MD_WIDTH') ? IMAGE_OPTIMIZER_MD_WIDTH : 800,
+        ];
+    }
+
+    $dir = dirname($abs_path);
+    $base = pathinfo($abs_path, PATHINFO_FILENAME);
+    if ($base === '' || preg_match('/_(sm|md|lg)$/i', $base)) {
+        return [];
+    }
+
+    $src = image_optimizer_load($abs_path);
+    if ($src === false) {
+        return [];
+    }
+
+    $created = [];
+    foreach ($specs as $suffix => $width) {
+        $suffix = preg_replace('/[^a-z0-9]/i', '', (string) $suffix);
+        $width = (int) $width;
+        if ($suffix === '' || $width <= 0) {
+            continue;
+        }
+        $dest = $dir . DIRECTORY_SEPARATOR . $base . '_' . $suffix . '.webp';
+        if (is_file($dest)) {
+            continue;
+        }
+        $resized = image_optimizer_resize($src, $width);
+        if ($resized === false) {
+            continue;
+        }
+        if (image_optimizer_save_webp($resized, $dest)) {
+            $created[$suffix] = $dest;
+        }
+    }
+    return $created;
 }
 
 /**
@@ -235,9 +287,7 @@ function image_optimizer_process_tmp($tmp_path, $dest_dir, $relative_subdir, $na
         if (image_optimizer_save_webp($resized, $variant_path)) {
             $saved[] = $variant_file;
         }
-        imagedestroy($resized);
     }
-    imagedestroy($src);
 
     if (empty($saved)) {
         return ['success' => false, 'message' => 'Échec de la compression WebP.'];
@@ -423,7 +473,7 @@ function upload_image_url($relative_path, $variant = 'md') {
 
         return upload_image_fallback_url();
     }
-    if (!in_array($variant, ['md', 'sm'], true)) {
+    if (!in_array($variant, ['md', 'sm', 'lg'], true)) {
         $variant = 'md';
     }
 

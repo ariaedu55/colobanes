@@ -68,24 +68,12 @@ function protection_ip_dans_reseau(string $ip, string $cidr): bool
     return (($ipBin[$octets] & $masque) === ($netBin[$octets] & $masque));
 }
 
-/** IP du visiteur : l'en-tête de Cloudflare n'est cru que si la requête vient vraiment de Cloudflare. */
+/** IP du visiteur : proxy local reconnu, puis CF-Connecting-IP / X-Real-IP. */
+require_once __DIR__ . '/client_ip.php';
+
 function protection_ip_client(): string
 {
-    static $ip = null;
-    if ($ip !== null) {
-        return $ip;
-    }
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-    $cf = trim((string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
-    if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) {
-        foreach (protection_cloudflare_reseaux() as $r) {
-            if (protection_ip_dans_reseau($ip, $r)) {
-                $ip = $cf;
-                break;
-            }
-        }
-    }
-    return $ip;
+    return client_ip_resolve();
 }
 
 /* ───────────── Outils ───────────── */
@@ -352,7 +340,6 @@ function protection_turnstile_valide(string $jeton): bool
     }
     $body = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $code !== 200) {
         /* Cloudflare injoignable : on laisse passer (les autres protections restent actives) plutôt que bloquer les clients */
         error_log('[protection] Turnstile injoignable (HTTP ' . $code . ')');

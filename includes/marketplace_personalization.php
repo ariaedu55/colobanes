@@ -32,6 +32,21 @@ function marketplace_personalization_is_warm(array $actor): bool
  */
 function marketplace_personalization_interest_scores_for_categories(array $actor): array
 {
+    // Mémorisé pour la durée de la requête : la page d'accueil l'appelle plusieurs fois pour le même visiteur
+    static $memo = [];
+    $memo_key = (int) ($actor['user_id'] ?? 0) . '|' . trim((string) ($actor['visiteur_key'] ?? ''));
+    if (array_key_exists($memo_key, $memo)) {
+        return $memo[$memo_key];
+    }
+    return $memo[$memo_key] = marketplace_personalization_interest_scores_compute($actor);
+}
+
+/**
+ * @param array{user_id:?int, visiteur_key:string} $actor
+ * @return array<int, float>
+ */
+function marketplace_personalization_interest_scores_compute(array $actor): array
+{
     if (!client_comportement_ensure_tables()) {
         return [];
     }

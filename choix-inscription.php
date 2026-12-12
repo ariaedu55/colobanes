@@ -6,6 +6,8 @@ require_once __DIR__ . '/includes/session_user.php';
 session_start_persistent();
 
 require_once __DIR__ . '/includes/auth_redirect.php';
+/* App relancée sur cette page gardée en mémoire : retour à l'accueil */
+auth_app_relance_vers_accueil();
 auth_redirect_vendeur_to_dashboard();
 
 $redirect = isset($_GET['redirect']) ? trim((string) $_GET['redirect']) : '';
@@ -22,6 +24,8 @@ $vq = asset_version_query();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php include __DIR__ . '/includes/pwa_meta.php'; ?>
     <title>Créer un compte — COLObanes</title>
+    <meta name="description" content="Créez un compte client ou une boutique sur COLObanes, la marketplace des vendeurs africains.">
+    <link rel="canonical" href="<?php require_once __DIR__ . '/includes/site_url.php'; echo htmlspecialchars(rtrim(get_site_base_url(), '/') . '/choix-inscription.php', ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="/css/variables.css<?php echo $vq; ?>">
     <link rel="stylesheet" href="/css/auth-connexion.css<?php echo $vq; ?>">
     <link rel="stylesheet" href="/css/auth-login-v2.css<?php echo $vq; ?>">
@@ -37,9 +41,6 @@ $vq = asset_version_query();
 
         <main class="al-wrap">
             <div class="al-card">
-                <a class="al-logo" href="/index.php" aria-label="Retour à l'accueil COLObanes">
-                    <img src="/image/logo_market.webp" alt="COLObanes" width="220" height="60">
-                </a>
 
                 <div class="al-head">
                     <h1 class="al-title">Créer un compte</h1>

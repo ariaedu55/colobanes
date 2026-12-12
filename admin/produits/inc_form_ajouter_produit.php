@@ -294,6 +294,7 @@ $fap_attrs_card_hidden = $fap_use_category_hierarchy && (int) $vcat_prefill_gene
                 <?php if (!$fap_is_edit): ?>
                 <div class="fap-field">
                     <label>Images <span class="required">*</span></label>
+                    <p class="fap-hint">Minimum 2 images. La 1<sup>re</sup> sera la photo principale.</p>
                     <div class="fap-dropzone file-input-wrapper file-input-single" data-trigger="images_produit">
                         <input type="file" id="images_produit" name="images_produit[]" accept="image/*" multiple required class="file-input fap-file-native">
                         <div class="fap-dropzone-inner">
@@ -346,7 +347,7 @@ $fap_attrs_card_hidden = $fap_use_category_hierarchy && (int) $vcat_prefill_gene
                         <option value="actif" <?php echo (!isset($PM['statut']) || $PM['statut'] === 'actif') ? 'selected' : ''; ?>>Actif (visible en boutique)</option>
                         <option value="inactif" <?php echo (isset($PM['statut']) && $PM['statut'] === 'inactif') ? 'selected' : ''; ?>>Inactif (masqué)</option>
                         <?php if ($fap_is_edit): ?>
-                        <option value="rupture_stock" <?php echo (isset($PM['statut']) && $PM['statut'] === 'rupture_stock') ? 'selected' : ''; ?>>Rupture de stock</option>
+                        <option value="rupture_stock" <?php echo (isset($PM['statut']) && $PM['statut'] === 'rupture_stock') ? 'selected' : ''; ?>>Stock à 0</option>
                         <?php endif; ?>
                     </select>
                 </div>
@@ -1034,9 +1035,13 @@ $fap_attrs_card_hidden = $fap_use_category_hierarchy && (int) $vcat_prefill_gene
                 }
             });
             form.addEventListener('submit', function (e) {
-                if (accumulatedFiles.length === 0) {
+                if (accumulatedFiles.length < 2) {
                     e.preventDefault();
-                    alert('Veuillez ajouter au moins une image.');
+                    alert(accumulatedFiles.length === 0
+                        ? 'Ajoutez au moins 2 images pour ce produit.'
+                        : 'Ajoutez au moins 2 images pour ce produit (1 seule pour le moment).');
+                    var dz = container.closest('.fap-field');
+                    if (dz && dz.scrollIntoView) { dz.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
                     return false;
                 }
             });

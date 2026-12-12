@@ -27,8 +27,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_statut'])) {
     if ($user_id > 0 && in_array($nouveau_statut, ['actif', 'inactif'], true)) {
         require_once __DIR__ . '/../../models/model_users.php';
         $vf_toggle = admin_vendeur_filter_id();
-        if ($vf_toggle !== null && $vf_toggle > 0 && !user_a_commande_chez_boutique($user_id, $vf_toggle)) {
-            $error_message = 'Vous ne pouvez pas modifier le statut de ce client (aucune commande de vos produits).';
+        /* Un vendeur ne peut pas suspendre/réactiver un compte client au niveau
+           de la plateforme : le statut users.statut est global, pas propre à sa boutique. */
+        if ($vf_toggle !== null) {
+            $error_message = 'La suspension globale d’un client est réservée à la plateforme.';
         } elseif (update_user_statut($user_id, $nouveau_statut)) {
             $success_message = $nouveau_statut === 'actif'
                 ? 'Utilisateur activé avec succès !'
@@ -172,7 +174,7 @@ $users_inactifs = count(array_filter($users, function ($u) { return $u['statut']
                             <a href="details.php?id=<?php echo (int) $user['id']; ?>" class="admin-client-btn-detail">
                                 <i class="fas fa-id-card" aria-hidden="true"></i> Fiche détail
                             </a>
-                            <?php if (!$is_actif): ?>
+                            <?php if (!$is_actif && $vf_clients === null): ?>
                             <form method="post" action="">
                                 <input type="hidden" name="user_id" value="<?php echo (int) $user['id']; ?>">
                                 <input type="hidden" name="nouveau_statut" value="actif">

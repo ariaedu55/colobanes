@@ -35,9 +35,6 @@ if (!function_exists('produit_indisponibilite_message')) {
     function produit_indisponibilite_message(array $produit): string
     {
         $statut = (string) ($produit['statut'] ?? '');
-        if ($statut === 'rupture_stock' || (int) ($produit['stock'] ?? 0) <= 0) {
-            return 'Ce produit est en rupture de stock.';
-        }
         if ($statut === 'inactif') {
             return 'Ce produit n’est plus disponible à la vente.';
         }

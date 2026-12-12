@@ -61,14 +61,14 @@ if (!function_exists('admin_session_revalidate')) {
         global $db;
 
         try {
-            $stmt = $db->prepare('SELECT id, statut, role FROM admin WHERE id = :id LIMIT 1');
+            $stmt = $db->prepare('SELECT id, statut, role, password FROM admin WHERE id = :id LIMIT 1');
             $stmt->execute(['id' => $admin_id]);
             $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
             $collab = null;
             $collab_id = (int) ($_SESSION['vendeur_collaborateur_id'] ?? 0);
             if ($collab_id > 0) {
-                $stmt = $db->prepare('SELECT id, statut, vendeur_admin_id FROM vendeur_comptes_acces WHERE id = :id LIMIT 1');
+                $stmt = $db->prepare('SELECT id, statut, vendeur_admin_id, password FROM vendeur_comptes_acces WHERE id = :id LIMIT 1');
                 $stmt->execute(['id' => $collab_id]);
                 $collab = $stmt->fetch(PDO::FETCH_ASSOC);
             }
@@ -92,6 +92,27 @@ if (!function_exists('admin_session_revalidate')) {
             }
         } elseif (!admin_statut_allows_admin_login($admin)) {
             admin_session_revoke_and_redirect();
+        }
+
+        /* Changement/reset de mot de passe : l'empreinte du hash stockée en session
+           ne correspond plus, la session est révoquée (sans colonne supplémentaire). */
+        $admin_fp = hash('sha256', (string) ($admin['password'] ?? ''));
+        if (!empty($_SESSION['admin_password_fp']) && !hash_equals((string) $_SESSION['admin_password_fp'], $admin_fp)) {
+            admin_session_revoke_and_redirect();
+        }
+        if (empty($_SESSION['admin_password_fp'])) {
+            $_SESSION['admin_password_fp'] = $admin_fp;
+        }
+
+        if ($collab_id > 0 && $collab) {
+            $collab_fp = hash('sha256', (string) ($collab['password'] ?? ''));
+            if (!empty($_SESSION['vendeur_collaborateur_password_fp'])
+                && !hash_equals((string) $_SESSION['vendeur_collaborateur_password_fp'], $collab_fp)) {
+                admin_session_revoke_and_redirect();
+            }
+            if (empty($_SESSION['vendeur_collaborateur_password_fp'])) {
+                $_SESSION['vendeur_collaborateur_password_fp'] = $collab_fp;
+            }
         }
 
         $_SESSION['admin_statut'] = $admin['statut'];

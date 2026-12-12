@@ -132,7 +132,7 @@ $seo_canonical = $base . '/boutique/contact.php?boutique=' . rawurlencode(define
 
     <div class="contact-page">
         <div class="contact-header">
-            <h1><i class="fas fa-phone"></i> Contact — <?php echo htmlspecialchars($contact_boutique_nom); ?></h1>
+            <h2><i class="fas fa-phone"></i> Contact — <?php echo htmlspecialchars($contact_boutique_nom); ?></h2>
             <p>Une question sur les produits de cette boutique ? Utilisez les coordonnées ci-dessous.</p>
         </div>
 

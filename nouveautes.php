@@ -13,21 +13,32 @@ require_once __DIR__ . '/includes/site_url.php';
 require_once __DIR__ . '/includes/site_brand.php';
 
 $fenetre_minutes = 30;
-$limit = 40;
 $total_produits = function_exists('count_produits_nouveautes_recentes')
     ? count_produits_nouveautes_recentes($fenetre_minutes)
     : 0;
-$total_pages = $total_produits > 0 ? (int) ceil($total_produits / $limit) : 1;
-$page = isset($_GET['page']) ? max(1, min($total_pages, (int) $_GET['page'])) : 1;
-$offset = ($page - 1) * $limit;
+$page = 1;
 
-$produits = get_produits_nouveautes_paginated($offset, $limit, null, null, $fenetre_minutes);
+/* Première ligne : cartes produits classiques (6 au plus, réduites au nombre de colonnes en JS) ;
+   le reste des nouveautés en cartes par rayon (titre + 2×2 produits), comme l'accueil. */
+$nv_premiere_ligne = 6;
+$produits = get_produits_nouveautes_paginated(0, 240, null, null);
 if (!empty($produits) && file_exists(__DIR__ . '/models/model_produits_avis.php')) {
     require_once __DIR__ . '/models/model_produits_avis.php';
     if (function_exists('produits_avis_enrich_products')) {
         $produits = produits_avis_enrich_products($produits);
     }
 }
+
+require_once __DIR__ . '/includes/image_optimizer.php';
+require_once __DIR__ . '/includes/home_rayon_cards.php';
+$produits_ligne = array_slice($produits, 0, $nv_premiere_ligne);
+$mp_rayon_cards = rayon_cards_from_rows(
+    rayon_rows_attach_generale(array_values(array_filter(array_slice($produits, $nv_premiere_ligne), static function ($p) {
+        return trim((string) ($p['image_principale'] ?? '')) !== '';
+    }))),
+    4,
+    true
+);
 
 if (file_exists(__DIR__ . '/controllers/controller_commerce_users.php')) {
     require_once __DIR__ . '/controllers/controller_commerce_users.php';
@@ -65,13 +76,13 @@ $ajout = function (array $p) use ($mois) {
 };
 
 $base = get_site_base_url();
-$seo_title = 'Nouveautés — ' . SITE_BRAND_NAME . ' | Produits des boutiques Sénégal';
+$seo_title = 'Nouveautés — ' . SITE_BRAND_NAME . ' | Global Marketplace';
 $seo_description = 'Derniers produits ajoutés sur ' . SITE_BRAND_NAME . ' : découvrez les nouveautés des vendeurs du marketplace, toutes catégories, achat en ligne.';
-$seo_keywords = site_brand_seo_keywords_default() . ', nouveautés produits, nouveautés e-commerce Sénégal';
-$seo_canonical = $base . '/nouveautes.php' . ($page > 1 ? '?page=' . $page : '');
+$seo_keywords = site_brand_seo_keywords_default() . ', nouveautés produits, nouveautés e-commerce';
+$seo_canonical = $base . '/nouveautes.php';
 
 $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
-$return_url_list = app_url('/nouveautes.php' . ($page > 1 ? '?page=' . $page : ''));
+$return_url_list = app_url('/nouveautes.php');
 $mp_ref = 'nouveautes';
 
 $lp_active = 'nouveautes';
@@ -97,6 +108,7 @@ $page_href = function (int $n) {
     <link rel="stylesheet" href="/css/product-cards.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/mp-category-page.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/mp-list-page.css<?php echo asset_version_query(); ?>">
+    <link rel="stylesheet" href="/css/home-rayon-cards.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/home-rayon-cards.css'); ?>">
 </head>
 <body class="lp-body">
     <?php include __DIR__ . '/nav_bar.php'; ?>
@@ -117,8 +129,8 @@ $page_href = function (int $n) {
                     <a href="<?php echo htmlspecialchars(app_url('/index.php'), ENT_QUOTES, 'UTF-8'); ?>">Retour à l’accueil</a>
                 </div>
             <?php else: ?>
-                <div class="mp-grid lp-grid">
-                    <?php foreach ($produits as $produit):
+                <div class="mp-grid lp-grid lp-grid--une-ligne" id="nvLigne">
+                    <?php foreach ($produits_ligne as $produit):
                         [$quand, $recent] = $ajout($produit); ?>
                         <div class="lp-item">
                             <?php if ($quand !== ''): ?>
@@ -128,24 +140,14 @@ $page_href = function (int $n) {
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <?php require __DIR__ . '/includes/partials/lp_une_ligne.php'; ?>
 
-                <?php if ($total_pages > 1): ?>
-                <div class="lp-pager" role="navigation" aria-label="Pagination">
-                    <?php if ($page > 1): ?>
-                        <a href="<?php echo htmlspecialchars($page_href($page - 1), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Page précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
-                    <?php endif; ?>
-                    <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-                        <?php if ($i === $page): ?>
-                            <span class="is-current" aria-current="page"><?php echo $i; ?></span>
-                        <?php else: ?>
-                            <a href="<?php echo htmlspecialchars($page_href($i), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $i; ?></a>
-                        <?php endif; ?>
-                    <?php endfor; ?>
-                    <?php if ($page < $total_pages): ?>
-                        <a href="<?php echo htmlspecialchars($page_href($page + 1), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Page suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-                    <?php endif; ?>
-                </div>
-                <?php endif; ?>
+                <?php
+                $mp_rayons_heading = 'Nouveautés par rayon';
+                $mp_rayons_no_all_link = true;
+                $rc_mp_ref = 'nouveautes_rayon';
+                require __DIR__ . '/includes/partials/home_rayon_cards.php';
+                ?>
             <?php endif; ?>
         </div>
     </main>

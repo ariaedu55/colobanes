@@ -26,8 +26,7 @@ if ($nom === '') {
 }
 
 $href = boutique_vitrine_entry_href($slug);
-$logo_rel = trim((string) ($boutique['boutique_logo'] ?? ''));
-$logo_url = $logo_rel !== '' ? '/upload/' . str_replace('\\', '/', $logo_rel) : '';
+$logo_url = marketplace_boutique_logo_url($boutique);
 $tile_extra = isset($tile_class) ? trim((string) $tile_class) : '';
 $distance_km = isset($boutique['distance_km']) && $boutique['distance_km'] !== null
     ? (float) $boutique['distance_km']

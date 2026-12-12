@@ -10,9 +10,9 @@ require_once __DIR__ . '/includes/app_base.php';
 require_once __DIR__ . '/models/model_contact_messages.php';
 
 $base = get_site_base_url();
-$seo_title = 'Contact — ' . SITE_BRAND_NAME . ' | Marketplace Sénégal';
-$seo_description = 'Contactez ' . SITE_BRAND_NAME . ', marketplace des boutiques du Sénégal. Service client, partenariat vendeurs, questions sur votre commande.';
-$seo_keywords = site_brand_seo_keywords_default() . ', contact marketplace, service client Sénégal';
+$seo_title = 'Contact — ' . SITE_BRAND_NAME . ' | Global Marketplace';
+$seo_description = 'Contactez ' . SITE_BRAND_NAME . ', le marketplace global des boutiques en ligne. Service client, partenariat vendeurs, questions sur votre commande.';
+$seo_keywords = site_brand_seo_keywords_default() . ', contact marketplace, service client';
 $seo_canonical = $base . '/contact.php';
 
 $social_config = file_exists(__DIR__ . '/config/social.php') ? require __DIR__ . '/config/social.php' : [];

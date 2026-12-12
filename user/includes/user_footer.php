@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_ACTIVE
     $firebase_notify_type = 'user';
 }
 if (!empty($enable_firebase_notifications)) {
+    include __DIR__ . '/../../includes/partials/client_notify_prompt.php';
     include __DIR__ . '/../../includes/firebase_notifications_scripts.php';
 }
 ?>

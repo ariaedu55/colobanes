@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/require_login.php';
 require_once dirname(__DIR__, 2) . '/includes/upload_image_limits.php';
 require_once dirname(__DIR__, 2) . '/includes/image_optimizer.php';
 require_once dirname(__DIR__, 2) . '/models/model_marketplace_hero.php';
+require_once dirname(__DIR__, 2) . '/includes/site_parametres.php';
 require_once dirname(__DIR__, 2) . '/models/model_super_admin.php';
 require_once dirname(__DIR__, 2) . '/controllers/controller_super_admin.php';
 
@@ -38,6 +39,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tok = $_POST['csrf_token'] ?? '';
     if (!super_admin_csrf_valid($tok)) {
         $msg_err = 'Jeton de sécurité invalide.';
+    } elseif (isset($_POST['hero_toggle'])) {
+        $activer = ($_POST['hero_actif'] ?? '0') === '1';
+        if (site_param_enregistrer(['accueil_hero_actif' => $activer ? '1' : '0'])) {
+            super_admin_log_action((int) $_SESSION['super_admin_id'], $activer ? 'hero_accueil_active' : 'hero_accueil_desactive', 'site_parametres', null, 'accueil_hero_actif');
+            $msg_ok = $activer
+                ? 'Le bandeau d’images est de nouveau affiché sur la page d’accueil.'
+                : 'Le bandeau d’images est masqué : il n’apparaît plus sur la page d’accueil.';
+        } else {
+            $msg_err = 'Enregistrement du réglage impossible.';
+        }
+    } elseif (isset($_POST['cats_pop_toggle'])) {
+        $activer = ($_POST['cats_pop_actif'] ?? '0') === '1';
+        if (site_param_enregistrer(['accueil_categories_populaires_actif' => $activer ? '1' : '0'])) {
+            super_admin_log_action((int) $_SESSION['super_admin_id'], $activer ? 'categories_accueil_active' : 'categories_accueil_desactive', 'site_parametres', null, 'accueil_categories_populaires_actif');
+            $msg_ok = $activer
+                ? 'La barre des catégories est de nouveau affichée sur la page d’accueil.'
+                : 'La barre des catégories est masquée : elle n’apparaît plus sur la page d’accueil.';
+        } else {
+            $msg_err = 'Enregistrement du réglage impossible.';
+        }
     } elseif (isset($_POST['delete_id'])) {
         $did = (int) $_POST['delete_id'];
         $row = marketplace_hero_get_by_id($did);
@@ -103,6 +124,8 @@ $list = marketplace_hero_list_all();
 $csrf = super_admin_csrf_token();
 $table_ok = marketplace_hero_table_exists();
 $hero_count = count($list);
+$hero_section_active = site_param('accueil_hero_actif', '1') !== '0';
+$cats_pop_active = site_param('accueil_categories_populaires_actif', '1') !== '0';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -142,6 +165,52 @@ $hero_count = count($list);
                 </div>
             </div>
         </header>
+
+        <form method="post" class="sa-hero-switch<?php echo $hero_section_active ? '' : ' is-off'; ?>" id="heroSwitchForm">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
+            <input type="hidden" name="hero_toggle" value="1">
+            <input type="hidden" name="hero_actif" value="<?php echo $hero_section_active ? '0' : '1'; ?>">
+            <div class="sa-hero-switch__text">
+                <p class="sa-hero-switch__title">
+                    <i class="fas <?php echo $hero_section_active ? 'fa-eye' : 'fa-eye-slash'; ?>" aria-hidden="true"></i>
+                    Bandeau d’images sur l’accueil
+                    <span class="sa-hero-switch__state"><?php echo $hero_section_active ? 'Affiché' : 'Masqué'; ?></span>
+                </p>
+                <p class="sa-hero-switch__hint">
+                    <?php echo $hero_section_active
+                        ? 'Les images ci-dessous défilent en haut de la page d’accueil.'
+                        : 'La section est retirée de l’accueil : le reste de la page remonte. Vos images sont conservées.'; ?>
+                </p>
+            </div>
+            <button type="submit" class="sa-hero-switch__btn" role="switch" aria-checked="<?php echo $hero_section_active ? 'true' : 'false'; ?>"
+                aria-label="<?php echo $hero_section_active ? 'Masquer le bandeau sur l’accueil' : 'Afficher le bandeau sur l’accueil'; ?>">
+                <span class="sa-hero-switch__track" aria-hidden="true"><span class="sa-hero-switch__thumb"></span></span>
+                <span class="sa-hero-switch__label"><?php echo $hero_section_active ? 'Désactiver' : 'Activer'; ?></span>
+            </button>
+        </form>
+
+        <form method="post" class="sa-hero-switch<?php echo $cats_pop_active ? '' : ' is-off'; ?>" id="catsPopSwitchForm">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
+            <input type="hidden" name="cats_pop_toggle" value="1">
+            <input type="hidden" name="cats_pop_actif" value="<?php echo $cats_pop_active ? '0' : '1'; ?>">
+            <div class="sa-hero-switch__text">
+                <p class="sa-hero-switch__title">
+                    <i class="fas <?php echo $cats_pop_active ? 'fa-eye' : 'fa-eye-slash'; ?>" aria-hidden="true"></i>
+                    Barre des catégories sous le bandeau
+                    <span class="sa-hero-switch__state"><?php echo $cats_pop_active ? 'Affichée' : 'Masquée'; ?></span>
+                </p>
+                <p class="sa-hero-switch__hint">
+                    <?php echo $cats_pop_active
+                        ? 'Les icônes des rayons (Produits technologiques, Beauté & Santé… et « Voir tout ») s’affichent sous le bandeau de l’accueil.'
+                        : 'La barre des catégories est retirée de l’accueil : la suite de la page remonte. Vos rayons ne sont pas modifiés.'; ?>
+                </p>
+            </div>
+            <button type="submit" class="sa-hero-switch__btn" role="switch" aria-checked="<?php echo $cats_pop_active ? 'true' : 'false'; ?>"
+                aria-label="<?php echo $cats_pop_active ? 'Masquer la barre des catégories sur l’accueil' : 'Afficher la barre des catégories sur l’accueil'; ?>">
+                <span class="sa-hero-switch__track" aria-hidden="true"><span class="sa-hero-switch__thumb"></span></span>
+                <span class="sa-hero-switch__label"><?php echo $cats_pop_active ? 'Désactiver' : 'Activer'; ?></span>
+            </button>
+        </form>
 
         <div class="sa-hero-toolbar">
             <p class="sa-hero-toolbar__hint">

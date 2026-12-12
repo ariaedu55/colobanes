@@ -57,6 +57,7 @@
 
 .lp-head__icon--ventes { background: #fff6e0; color: #e0a100; }
 .lp-head__icon--consultes { background: #eef4ff; color: var(--couleur-dominante, #3564a6); }
+.lp-head__icon--gros { background: #fff1ea; color: #ff6b35; }
 .lp-head__icon--nouveautes { background: #fff1e8; color: var(--accent-promo, #ff6b35); }
 .lp-head__icon--promo { background: #fff1e8; color: var(--accent-promo, #ff6b35); }
 

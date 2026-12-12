@@ -67,6 +67,12 @@ $param_sections = [
                 'desc' => 'Version minimale et message de mise à jour',
             ],
             [
+                'href' => 'banniere-vendre.php',
+                'icon' => 'fa-store',
+                'title' => 'Bannière « Vendez »',
+                'desc' => 'Carte et bouton « Créer ma boutique » : afficher, masquer, textes',
+            ],
+            [
                 'href' => 'hero-affiches.php',
                 'icon' => 'fa-panorama',
                 'title' => 'Hero & bannières',

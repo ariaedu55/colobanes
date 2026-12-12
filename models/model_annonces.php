@@ -15,6 +15,63 @@ function annonces_table_exists() {
     }
 }
 
+/**
+ * Colonne « whatsapp » (numéro optionnel pour être recontacté) : ajoutée une fois si absente.
+ */
+function annonces_ensure_whatsapp_column() {
+    static $ok = null;
+    if ($ok !== null) {
+        return $ok;
+    }
+    global $db;
+    $ok = false;
+    try {
+        if (!$db->query("SHOW COLUMNS FROM platform_annonces LIKE 'whatsapp'")->fetchColumn()) {
+            $db->exec("ALTER TABLE platform_annonces ADD COLUMN whatsapp VARCHAR(20) NULL DEFAULT NULL AFTER lien_url");
+        }
+        $ok = true;
+    } catch (PDOException $e) {
+        error_log('[annonces] colonne whatsapp : ' . $e->getMessage());
+    }
+    return $ok;
+}
+
+/**
+ * Numéro WhatsApp au format international, chiffres seuls (ex. 221771234567).
+ * « 77 123 45 67 » (Sénégal, 9 chiffres) reçoit l'indicatif 221.
+ *
+ * @return string|null '' si vide, null si invalide
+ */
+function annonce_whatsapp_normaliser($brut) {
+    $brut = trim((string) $brut);
+    if ($brut === '') {
+        return '';
+    }
+    $chiffres = preg_replace('/\D+/', '', $brut);
+    if (strpos($chiffres, '00') === 0) {
+        $chiffres = substr($chiffres, 2);
+    }
+    if (strlen($chiffres) === 9 && preg_match('/^[37]/', $chiffres)) {
+        $chiffres = '221' . $chiffres;
+    }
+    return (strlen($chiffres) >= 8 && strlen($chiffres) <= 15) ? $chiffres : null;
+}
+
+/** L'annonce propose-t-elle un contact WhatsApp ? (sans jamais exposer le numéro) */
+function annonce_a_whatsapp(array $annonce) {
+    return trim((string) ($annonce['whatsapp'] ?? '')) !== '';
+}
+
+/** Lien wa.me avec un message prérempli (utilisé uniquement par la redirection côté serveur). */
+function annonce_whatsapp_lien(array $annonce) {
+    $num = preg_replace('/\D+/', '', (string) ($annonce['whatsapp'] ?? ''));
+    if ($num === '') {
+        return '';
+    }
+    $texte = 'Bonjour, je vous contacte au sujet de votre annonce « ' . trim((string) ($annonce['titre'] ?? '')) . ' » sur COLObanes.';
+    return 'https://wa.me/' . $num . '?text=' . rawurlencode($texte);
+}
+
 function annonce_audience_label($audience) {
     return $audience === 'vendeur' ? 'Vendeurs' : 'Clients';
 }
@@ -45,11 +102,13 @@ function annonce_get_by_id($id) {
 /**
  * @return int|false
  */
-function annonce_create($titre, $message, $audience, $super_admin_id, $lien_url = null) {
+function annonce_create($titre, $message, $audience, $super_admin_id, $lien_url = null, $whatsapp = null) {
     global $db;
     if (!annonces_table_exists()) {
         return false;
     }
+    $whatsapp = annonce_whatsapp_normaliser($whatsapp);
+    $avec_whatsapp = $whatsapp !== null && $whatsapp !== '' && annonces_ensure_whatsapp_column();
     $audience = $audience === 'vendeur' ? 'vendeur' : 'client';
     $super_admin_id = (int) $super_admin_id;
     if ($super_admin_id <= 0 || trim($titre) === '' || trim($message) === '') {
@@ -60,17 +119,21 @@ function annonce_create($titre, $message, $audience, $super_admin_id, $lien_url 
         $lien = annonce_default_link($audience);
     }
     try {
-        $stmt = $db->prepare("
-            INSERT INTO platform_annonces (titre, message, audience, lien_url, super_admin_id, date_envoi)
-            VALUES (:titre, :message, :audience, :lien, :sid, NOW())
-        ");
-        $ok = $stmt->execute([
+        $params = [
             'titre' => trim($titre),
             'message' => trim($message),
             'audience' => $audience,
             'lien' => $lien,
             'sid' => $super_admin_id,
-        ]);
+        ];
+        if ($avec_whatsapp) {
+            $params['wa'] = $whatsapp;
+        }
+        $stmt = $db->prepare("
+            INSERT INTO platform_annonces (titre, message, audience, lien_url, " . ($avec_whatsapp ? 'whatsapp, ' : '') . "super_admin_id, date_envoi)
+            VALUES (:titre, :message, :audience, :lien, " . ($avec_whatsapp ? ':wa, ' : '') . ":sid, NOW())
+        ");
+        $ok = $stmt->execute($params);
         return $ok ? (int) $db->lastInsertId() : false;
     } catch (PDOException $e) {
         return false;

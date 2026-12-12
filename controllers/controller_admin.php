@@ -407,44 +407,60 @@ function process_reset_password() {
 }
 
 /**
- * Inscription vendeur / création de boutique (téléphone + PIN + slug).
+ * Inscription vendeur / création de boutique.
+ * Mode « telephone » (formulaire) : prénom, nom, boutique, téléphone, code PIN.
+ * Mode « email » (après vérification du code reçu par e-mail) : prénom, nom, boutique, e-mail — pas de mot de passe.
+ *
+ * @param array|null $donnees champs à utiliser à la place de $_POST (mode e-mail)
+ * @param bool $valider_seulement true = contrôles seulement, sans créer la boutique
  */
-function process_inscription_vendeur() {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+function process_inscription_vendeur($donnees = null, $mode = 'telephone', $valider_seulement = false) {
+    if ($donnees === null && $_SERVER['REQUEST_METHOD'] !== 'POST') {
         return ['success' => false, 'message' => ''];
     }
+    $src = is_array($donnees) ? $donnees : $_POST;
+    $par_email = $mode === 'email';
 
     require_once __DIR__ . '/../includes/marketplace_helpers.php';
     require_once __DIR__ . '/../includes/marketplace_countries.php';
     require_once __DIR__ . '/../includes/geo_regions.php';
     require_once __DIR__ . '/../includes/boutique_types.php';
 
-    $identite = isset($_POST['identite']) ? trim((string) $_POST['identite']) : '';
-    $email = isset($_POST['email']) ? trim((string) $_POST['email']) : '';
+    /* Prénom + nom (nouveau formulaire) ; « identite » reste accepté (ancien formulaire) */
+    $identite = trim(trim((string) ($src['prenom'] ?? '')) . ' ' . trim((string) ($src['nom'] ?? '')));
+    if ($identite === '') {
+        $identite = isset($src['identite']) ? trim((string) $src['identite']) : '';
+    }
+    $email = isset($src['email']) ? trim((string) $src['email']) : '';
     require_once __DIR__ . '/../models/model_admin.php';
-    $telephone = admin_normalize_telephone_for_storage(trim((string) ($_POST['telephone'] ?? '')));
-    $pin = (string) ($_POST['pin'] ?? '');
-    $pin2 = (string) ($_POST['pin_confirm'] ?? '');
-    $boutique_nom = isset($_POST['boutique_nom']) ? trim((string) $_POST['boutique_nom']) : '';
-    $boutique_country = isset($_POST['boutique_country']) ? strtoupper(trim((string) $_POST['boutique_country'])) : '';
-    $boutique_region = isset($_POST['boutique_region']) ? trim((string) $_POST['boutique_region']) : '';
-    $boutique_type_id_raw = isset($_POST['boutique_type_id']) ? (int) $_POST['boutique_type_id'] : 0;
+    $telephone = $par_email ? '' : admin_normalize_telephone_for_storage(trim((string) ($src['telephone'] ?? '')));
+    $pin = (string) ($src['pin'] ?? '');
+    $pin2 = (string) ($src['pin_confirm'] ?? '');
+    $boutique_nom = isset($src['boutique_nom']) ? trim((string) $src['boutique_nom']) : '';
+    $boutique_country = isset($src['boutique_country']) ? strtoupper(trim((string) $src['boutique_country'])) : '';
+    $boutique_region = isset($src['boutique_region']) ? trim((string) $src['boutique_region']) : '';
+    $boutique_type_id_raw = isset($src['boutique_type_id']) ? (int) $src['boutique_type_id'] : 0;
 
     $errors = [];
     if (mb_strlen($identite) < 2) {
-        $errors[] = 'L\'identité est obligatoire.';
+        $errors[] = 'Le prénom et le nom sont obligatoires.';
     }
-    if ($telephone === '') {
-        $errors[] = 'Le téléphone est obligatoire.';
+    if ($par_email && $email === '') {
+        $errors[] = 'L\'adresse e-mail est obligatoire.';
     }
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'L\'email n\'est pas valide.';
     }
-    if (!preg_match('/^\d{6}$/', $pin)) {
-        $errors[] = 'Le code PIN doit comporter exactement 6 chiffres.';
-    }
-    if ($pin !== $pin2) {
-        $errors[] = 'Les deux saisies du PIN ne correspondent pas.';
+    if (!$par_email) {
+        if ($telephone === '') {
+            $errors[] = 'Le téléphone est obligatoire.';
+        }
+        if (!preg_match('/^\d{6}$/', $pin)) {
+            $errors[] = 'Le mot de passe doit comporter exactement 6 chiffres.';
+        }
+        if ($pin !== $pin2) {
+            $errors[] = 'Les deux saisies du mot de passe ne correspondent pas.';
+        }
     }
     if (mb_strlen($boutique_nom) < 2) {
         $errors[] = 'Le nom de la boutique est obligatoire.';
@@ -460,7 +476,7 @@ function process_inscription_vendeur() {
         $errors[] = $type_check['message'];
     }
     $boutique_type_id = $type_check['id'];
-    if (admin_telephone_exists($telephone)) {
+    if (!$par_email && admin_telephone_exists($telephone)) {
         $errors[] = 'Ce numéro de téléphone est déjà enregistré.';
     }
     if ($email !== '' && admin_email_exists($email)) {
@@ -482,9 +498,13 @@ function process_inscription_vendeur() {
     if (!empty($errors)) {
         return ['success' => false, 'message' => implode('<br>', $errors)];
     }
+    if ($valider_seulement) {
+        return ['success' => true, 'message' => ''];
+    }
 
-    $hash = securite_mdp_hash($pin);
-    $id = create_vendeur_boutique($identite, $email !== '' ? $email : null, $telephone, $hash, $boutique_nom, $slug, $boutique_region, $boutique_country, $boutique_type_id);
+    /* Compte e-mail : secret aléatoire jamais communiqué (connexion par code reçu par e-mail) */
+    $hash = securite_mdp_hash($par_email ? bin2hex(random_bytes(16)) : $pin);
+    $id = create_vendeur_boutique($identite, $email !== '' ? $email : null, $par_email ? null : $telephone, $hash, $boutique_nom, $slug, $boutique_region, $boutique_country, $boutique_type_id);
     if (!$id) {
         return ['success' => false, 'message' => 'Erreur lors de la création du compte. Réessayez.'];
     }
@@ -492,9 +512,9 @@ function process_inscription_vendeur() {
     require_once __DIR__ . '/../includes/geo_location_service.php';
     require_once __DIR__ . '/../includes/geo_geocoder.php';
     try {
-        $boutique_adresse = geo_address_concise_normalize((string) ($_POST['boutique_adresse'] ?? ''));
-        $geo_lat = geo_parse_coord($_POST['insc_geo_lat'] ?? null);
-        $geo_lng = geo_parse_coord($_POST['insc_geo_lng'] ?? null);
+        $boutique_adresse = geo_address_concise_normalize((string) ($src['boutique_adresse'] ?? ''));
+        $geo_lat = geo_parse_coord($src['insc_geo_lat'] ?? null);
+        $geo_lng = geo_parse_coord($src['insc_geo_lng'] ?? null);
 
         if ($boutique_adresse !== '') {
             $geocoded = geo_geocode_address($boutique_adresse, $boutique_country);
@@ -514,5 +534,6 @@ function process_inscription_vendeur() {
         'success' => true,
         'message' => 'Votre boutique a été créée. Connectez-vous avec votre téléphone et votre code PIN.',
         'boutique_slug' => $slug,
+        'admin_id' => (int) $id,
     ];
 }

@@ -22,6 +22,11 @@ function dons_ready(): bool
     if ($ready !== null) {
         return $ready;
     }
+    require_once __DIR__ . '/../includes/schema_runtime_cache.php';
+    if (schema_runtime_module_ready('dons')) {
+        $ready = true;
+        return true;
+    }
     global $db;
     try {
         $db->exec("CREATE TABLE IF NOT EXISTS dons (
@@ -136,6 +141,7 @@ function dons_ready(): bool
                 $st->execute(['c' => $cle, 'v' => (string) $valeur]);
             }
         }
+        schema_runtime_mark_module_ready('dons');
         $ready = true;
     } catch (PDOException $e) {
         error_log('[dons_ready] ' . $e->getMessage());

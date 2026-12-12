@@ -1,7 +1,7 @@
 {
-  "name": "COLObanes — Colobane Marketplace Sénégal",
+  "name": "COLObanes — Global Marketplace",
   "short_name": "COLObanes",
-  "description": "COLObanes (Colobane, Dakar) : marketplace au Sénégal. Marché en ligne Colobane — toutes les boutiques, tous les produits : mode, alimentaire, high-tech, artisanat. Shopping en ligne à Dakar et partout au pays.",
+  "description": "COLObanes, Global Marketplace : toutes les boutiques et tous les produits au même endroit, partout dans le monde. Mode, alimentaire, high-tech, artisanat. Achetez en ligne ou ouvrez votre boutique.",
   "start_url": "./index.php",
   "scope": "./",
   "display": "standalone",
@@ -17,7 +17,7 @@
     {"src": "./site-icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "screenshots": [
-    {"src": "./site-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "wide", "label": "COLObanes — Colobane marketplace Sénégal"},
-    {"src": "./site-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "narrow", "label": "Colobane — achat en ligne multi-boutiques"}
+    {"src": "./site-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "wide", "label": "COLObanes — Global Marketplace"},
+    {"src": "./site-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "narrow", "label": "COLObanes — achat en ligne multi-boutiques"}
   ]
 }

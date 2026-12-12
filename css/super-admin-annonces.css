@@ -354,3 +354,22 @@ body.sa-annonces-modal-open {
 .sa-annonces-form__footer {
   margin-top: 0.15rem;
 }
+
+/* Numéro WhatsApp de l'annonce (visible du super admin uniquement) */
+.sa-annonces-row__wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #128c4a;
+  font-weight: 600;
+}
+
+.sa-annonces-field__wa {
+  color: #25d366;
+}
+
+.sa-annonces-field__hint {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--gris-moyen, #667085);
+}

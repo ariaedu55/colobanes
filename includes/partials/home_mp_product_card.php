@@ -25,11 +25,10 @@ if (!function_exists('app_url')) {
 }
 $mp_ref_card = isset($mp_ref) && (string) $mp_ref !== '' ? (string) $mp_ref : 'home_grid';
 $produit_href = app_url('/produit.php?id=' . $pid . '&mp_ref=' . rawurlencode($mp_ref_card));
-$panier_action = app_url('/add-to-panier.php');
 $image_fallback = app_url('/image/produit1.jpg');
 
 ?>
-<article class="mp-card">
+<article class="mp-card cfab-host">
     <?php require __DIR__ . '/product_share_button.php'; ?>
     <?php require __DIR__ . '/mp_favori_button.php'; ?>
     <a href="<?php echo htmlspecialchars($produit_href, ENT_QUOTES, 'UTF-8'); ?>" class="mp-card-link">
@@ -64,18 +63,10 @@ $image_fallback = app_url('/image/produit1.jpg');
             <?php $mp_gros_part = 'line'; require __DIR__ . '/mp_card_gros.php'; ?>
         </div>
     </a>
-    <form method="POST" action="<?php echo htmlspecialchars($panier_action, ENT_QUOTES, 'UTF-8'); ?>" class="mp-card-cart">
-        <?php
-        if (!function_exists('site_add_to_panier_hidden_fields')) {
-            require_once __DIR__ . '/../site_csrf.php';
-        }
-        site_add_to_panier_hidden_fields();
-        ?>
-        <input type="hidden" name="produit_id" value="<?php echo $pid; ?>">
-        <input type="hidden" name="quantite" value="1">
-        <input type="hidden" name="return_url" value="<?php echo htmlspecialchars($return_url); ?>">
-        <button type="submit" class="mp-card-btn">
-            <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Ajouter
-        </button>
-    </form>
+    <?php
+    $cfab_pid = $pid;
+    $cfab_nom = (string) ($produit['nom'] ?? 'Produit');
+    $cfab_return_url = $return_url;
+    require __DIR__ . '/cart_fab_form.php';
+    ?>
 </article>

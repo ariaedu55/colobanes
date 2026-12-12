@@ -5,6 +5,7 @@
 require_once __DIR__ . '/includes/require_admin_session.php';
 require_once __DIR__ . '/includes/require_access.php';
 require_once dirname(__DIR__) . '/models/model_annonces.php';
+require_once dirname(__DIR__) . '/includes/app_base.php';
 
 $role = admin_normalize_role_for_route($_SESSION['admin_role'] ?? '');
 if ($role !== 'vendeur') {
@@ -66,6 +67,12 @@ $annonces = annonces_list_for_vendeur($admin_id, 80);
                     </time>
                 </div>
                 <p class="pa-card__body"><?php echo nl2br(htmlspecialchars((string) ($a['message'] ?? ''), ENT_QUOTES, 'UTF-8')); ?></p>
+                <?php if (annonce_a_whatsapp($a)): /* le numéro reste côté serveur */ ?>
+                <a class="pa-card__whatsapp" href="<?php echo htmlspecialchars(app_url('/annonce-whatsapp.php?id=' . $aid), ENT_QUOTES, 'UTF-8'); ?>"
+                    target="_blank" rel="noopener noreferrer">
+                    <i class="fab fa-whatsapp" aria-hidden="true"></i> Contacter sur WhatsApp
+                </a>
+                <?php endif; ?>
                 <?php if ($is_unread): ?>
                 <span class="pa-card__badge-new">Nouveau</span>
                 <?php endif; ?>

@@ -23,6 +23,8 @@ function process_super_admin_send_annonce() {
     $message = isset($_POST['message']) ? trim((string) $_POST['message']) : '';
     $audience = isset($_POST['audience']) ? trim((string) $_POST['audience']) : '';
     $lien_url = isset($_POST['lien_url']) ? trim((string) $_POST['lien_url']) : '';
+    $whatsapp_saisi = isset($_POST['whatsapp']) ? trim((string) $_POST['whatsapp']) : '';
+    $whatsapp = annonce_whatsapp_normaliser($whatsapp_saisi);
 
     if ($sa_id <= 0) {
         $errors[] = 'Session invalide.';
@@ -39,6 +41,9 @@ function process_super_admin_send_annonce() {
     if ($lien_url !== '' && !preg_match('#^(/|https?://)#i', $lien_url)) {
         $errors[] = 'Le lien doit commencer par / ou http(s)://';
     }
+    if ($whatsapp === null) {
+        $errors[] = 'Numéro WhatsApp invalide : indiquez-le avec l’indicatif (ex. +221 77 123 45 67) ou laissez vide.';
+    }
 
     $csrf = $_POST['csrf_token'] ?? '';
     if (!super_admin_csrf_valid($csrf)) {
@@ -53,7 +58,7 @@ function process_super_admin_send_annonce() {
         return ['success' => false, 'message' => implode('<br>', $errors), 'annonce_id' => 0];
     }
 
-    $annonce_id = annonce_create($titre, $message, $audience, $sa_id, $lien_url !== '' ? $lien_url : null);
+    $annonce_id = annonce_create($titre, $message, $audience, $sa_id, $lien_url !== '' ? $lien_url : null, $whatsapp);
     if (!$annonce_id) {
         return ['success' => false, 'message' => 'Erreur lors de l\'enregistrement de l\'annonce.', 'annonce_id' => 0];
     }

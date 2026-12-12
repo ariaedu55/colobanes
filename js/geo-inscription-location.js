@@ -64,6 +64,10 @@
 
         forms.forEach(function (form) {
             form.addEventListener('submit', function (e) {
+                /* Déjà pris en charge ailleurs (inscription par e-mail + code) : ne pas renvoyer le formulaire */
+                if (e.defaultPrevented) {
+                    return;
+                }
                 var latEl = qs('insc_geo_lat');
                 if (!latEl || latEl.value) {
                     return;

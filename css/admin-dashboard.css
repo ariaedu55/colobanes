@@ -8757,6 +8757,17 @@ body.caisse-modal-open {
   margin-bottom: 6px;
   color: var(--gris-fonce);
 }
+.caisse-hist-field {
+  min-width: 0;
+}
+/* Champs à la largeur de leur colonne (un long nom de caissier élargissait la page sur téléphone) */
+.caisse-hist-field .caisse-search-input,
+.caisse-hist-field .caisse-search-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .caisse-hist-field--grow {
   grid-column: 1 / -1;
 }
@@ -8777,6 +8788,8 @@ body.caisse-modal-open {
   color: var(--gris-fonce);
 }
 .caisse-hist-table-wrap {
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   border-radius: 14px;
   border: 1px solid var(--glass-border);

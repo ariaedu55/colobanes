@@ -31,7 +31,8 @@ if (!function_exists('marketplace_boutiques_search_where')) {
         if (!function_exists('marketplace_region_filter_applies')) {
             require_once dirname(__DIR__) . '/includes/marketplace_region_filter.php';
         }
-        if (marketplace_region_filter_applies()) {
+        /* La page « Toutes les boutiques » montre chaque boutique active, quelle que soit la région choisie */
+        if (empty($GLOBALS['marketplace_boutiques_toutes_regions']) && marketplace_region_filter_applies()) {
             $region_code = marketplace_get_selected_region_code();
             if ($region_code !== null && $region_code !== '') {
                 $parts[] = 'a.boutique_region = :mp_region_filter';
@@ -345,7 +346,7 @@ if (!function_exists('marketplace_boutiques_top_ventes')) {
             return [];
         }
 
-        $limit = max(1, min(12, $limit));
+        $limit = max(1, min(60, $limit));
         $params = [];
         $where = marketplace_boutiques_search_where('', $country, $params, 0);
         $where .= " AND TRIM(COALESCE(a.boutique_logo, '')) <> ''";

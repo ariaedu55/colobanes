@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/site_brand.php';
 require_once __DIR__ . '/includes/app_base.php';
 
 $base = get_site_base_url();
-$seo_title = 'Boutiques partenaires — ' . SITE_BRAND_NAME . ' | Marketplace Sénégal';
+$seo_title = 'Boutiques partenaires — ' . SITE_BRAND_NAME . ' | Global Marketplace';
 $seo_description = 'Découvrez les boutiques vendeurs partenaires sur ' . SITE_BRAND_NAME . '. Recherchez par nom et explorez les commerces proches de vous sur la carte.';
 $seo_keywords = site_brand_seo_keywords_default() . ', boutiques partenaires, vendeurs, marketplace, géolocalisation';
 $seo_canonical = $base . '/boutiques.php';
@@ -41,7 +41,9 @@ $map_filter_dist = boutique_types_distance_is_valid($filter_dist)
 $map_limit = boutique_types_map_limit_normalize((int) ($_GET['limit'] ?? boutique_types_map_limit_default()));
 $geo_loc = geo_session_get_location();
 $geo_error = !empty($_GET['geo_error']);
-$country = marketplace_country_filter_code();
+/* Annuaire complet : toutes les boutiques actives, quels que soient le pays et la région choisis */
+$country = null;
+$GLOBALS['marketplace_boutiques_toutes_regions'] = true;
 
 $types_actifs = boutique_types_list_active();
 $types_filter_available = count($types_actifs) > 0;

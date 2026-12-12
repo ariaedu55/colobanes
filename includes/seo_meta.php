@@ -22,7 +22,7 @@ $seo_og_type = isset($seo_og_type) ? $seo_og_type : 'website';
 /* Aperçu des liens partagés (WhatsApp, Facebook…) : texte et image propres au partage, sinon ceux du référencement */
 $seo_og_title = isset($seo_og_title) && $seo_og_title !== '' ? $seo_og_title : $seo_title;
 $seo_og_description = isset($seo_og_description) && $seo_og_description !== '' ? $seo_og_description : $seo_description;
-$seo_og_image_alt = isset($seo_og_image_alt) && $seo_og_image_alt !== '' ? $seo_og_image_alt : SITE_BRAND_NAME . ' — logo marketplace Colobane Sénégal';
+$seo_og_image_alt = isset($seo_og_image_alt) && $seo_og_image_alt !== '' ? $seo_og_image_alt : SITE_BRAND_NAME . ' — logo Global Marketplace';
 
 $seo_config_path = __DIR__ . '/../config/seo.php';
 if (is_file($seo_config_path)) {
@@ -34,7 +34,6 @@ if (is_file($seo_config_path)) {
 <meta name="keywords" content="<?php echo htmlspecialchars($seo_keywords); ?>">
 <meta name="robots" content="<?php echo $seo_noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'; ?>">
 <meta name="geo.region" content="SN-DK">
-<meta name="geo.placename" content="Dakar, Colobane, Sénégal">
 <meta name="geo.position" content="14.6937;-17.4441">
 <meta name="ICBM" content="14.6937, -17.4441">
 <meta name="author" content="<?php echo htmlspecialchars(SITE_BRAND_NAME, ENT_QUOTES, 'UTF-8'); ?>">
@@ -65,7 +64,7 @@ if (is_file($seo_config_path)) {
 <meta name="twitter:title" content="<?php echo htmlspecialchars($seo_og_title); ?>">
 <meta name="twitter:description" content="<?php echo htmlspecialchars($seo_og_description); ?>">
 <meta name="twitter:image" content="<?php echo htmlspecialchars($seo_image); ?>">
-<meta name="twitter:image:alt" content="<?php echo htmlspecialchars(SITE_BRAND_NAME . ' — Colobane marketplace', ENT_QUOTES, 'UTF-8'); ?>">
+<meta name="twitter:image:alt" content="<?php echo htmlspecialchars(SITE_BRAND_NAME . ' — Global Marketplace', ENT_QUOTES, 'UTF-8'); ?>">
 <?php
 if (!empty($seo_json_ld_blocks) && is_array($seo_json_ld_blocks)) {
     require_once __DIR__ . '/seo_structured_data.php';

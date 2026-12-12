@@ -393,11 +393,12 @@
         display: inline;
     }
 
+    /* Pleine largeur : même valeur que le padding de .admin-content (14px) */
     .vd-tabs {
         gap: 22px;
-        margin-left: -16px;
-        margin-right: -16px;
-        padding: 0 16px;
+        margin-left: -14px;
+        margin-right: -14px;
+        padding: 0 14px;
     }
 
     .vd-tabs__item {
@@ -405,9 +406,9 @@
     }
 
     .vd-chips {
-        margin-left: -16px;
-        margin-right: -16px;
-        padding: 0 16px;
+        margin-left: -14px;
+        margin-right: -14px;
+        padding: 0 14px;
     }
 
     .vd-list__row {

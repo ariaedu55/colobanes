@@ -18,9 +18,9 @@ require_once __DIR__ . '/includes/site_url.php';
 require_once __DIR__ . '/includes/site_brand.php';
 
 $base = get_site_base_url();
-$seo_title = 'Boutiques proches — ' . SITE_BRAND_NAME . ' (Colobane) | Marketplace Dakar';
-$seo_description = 'Trouvez les boutiques et produits proches de vous sur ' . SITE_BRAND_NAME . ' (Colobane, Dakar). Marketplace Sénégal, achat en ligne, vendeurs locaux autour de vous.';
-$seo_keywords = site_brand_seo_keywords_default() . ', boutiques proches, produits proches, géolocalisation Dakar, Colobane proche';
+$seo_title = 'Boutiques proches — ' . SITE_BRAND_NAME . ' | Global Marketplace';
+$seo_description = 'Trouvez les boutiques et produits proches de vous sur ' . SITE_BRAND_NAME . '. Global Marketplace, achat en ligne, vendeurs autour de vous.';
+$seo_keywords = site_brand_seo_keywords_default() . ', boutiques proches, produits proches, géolocalisation, boutiques autour de moi';
 $seo_canonical = $base . '/boutiques-proches.php';
 
 $geo_loc = geo_session_get_location();

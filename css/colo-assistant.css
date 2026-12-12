@@ -742,3 +742,86 @@ body.site-page-messages--chat .ca-launcher {
         border-width: 3px;
     }
 }
+
+/* ---- Animation d'attention discrète de la bulle (toutes les ~9 s) ---- */
+@keyframes ca-attract {
+    0%, 82%, 100% {
+        transform: translateY(0) scale(1) rotate(0deg);
+    }
+    85% {
+        transform: translateY(-3px) scale(1.04) rotate(-1deg);
+    }
+    88% {
+        transform: translateY(0) scale(1.03) rotate(1deg);
+    }
+    91% {
+        transform: translateY(-2px) scale(1.02) rotate(0deg);
+    }
+}
+
+@keyframes ca-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 107, 53, 0.32);
+        opacity: 0.9;
+    }
+    70%, 100% {
+        box-shadow: 0 0 0 16px rgba(255, 107, 53, 0);
+        opacity: 0;
+    }
+}
+
+@keyframes ca-dot-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(18, 183, 106, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(18, 183, 106, 0);
+    }
+}
+
+.ca-launcher {
+    isolation: isolate;
+    will-change: transform;
+    animation: ca-attract 9s ease-in-out infinite;
+}
+
+.ca-launcher::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: ca-ring 3.2s ease-out infinite;
+}
+
+.ca-launcher__dot {
+    animation: ca-dot-pulse 2.6s ease-in-out infinite;
+}
+
+.ca-launcher:hover,
+.ca-launcher:focus-visible {
+    animation: none;
+    transform: translateY(-2px);
+}
+
+.ca-launcher:hover::after,
+.ca-launcher:focus-visible::after,
+.ca-launcher.is-hidden::after,
+.ca-launcher.ca-launcher--tucked::after {
+    animation: none;
+    opacity: 0;
+}
+
+.ca-launcher.is-hidden,
+.ca-launcher.ca-launcher--tucked {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ca-launcher,
+    .ca-launcher::after,
+    .ca-launcher__dot {
+        animation: none !important;
+    }
+}

@@ -27,9 +27,38 @@ function assistant_ia_json_cache_lire(string $cle): array
     }
     $c = json_decode((string) @file_get_contents($f), true);
     if (!is_array($c) || (int) ($c['expire'] ?? 0) < time()) {
+        @unlink($f);
         return ['trouve' => false, 'data' => null];
     }
     return ['trouve' => true, 'data' => is_array($c['data'] ?? null) ? $c['data'] : null];
+}
+
+/** Nettoie les entrées expirées et plafonne le cache (évite l'accumulation d'inodes). */
+function assistant_ia_json_cache_gc(): void
+{
+    $dir = dirname(assistant_ia_json_cache_file('x'));
+    $files = glob($dir . '/*.json');
+    if (!$files) {
+        return;
+    }
+    $now = time();
+    $vivants = [];
+    foreach ($files as $f) {
+        $c = json_decode((string) @file_get_contents($f), true);
+        if (!is_array($c) || (int) ($c['expire'] ?? 0) < $now) {
+            @unlink($f);
+        } else {
+            $vivants[] = $f;
+        }
+    }
+    if (count($vivants) > 5000) {
+        usort($vivants, static function ($a, $b) {
+            return (int) @filemtime($a) <=> (int) @filemtime($b);
+        });
+        foreach (array_slice($vivants, 0, count($vivants) - 5000) as $f) {
+            @unlink($f);
+        }
+    }
 }
 
 function assistant_ia_json_cache_ecrire(string $cle, ?array $data, int $ttl): void
@@ -39,6 +68,9 @@ function assistant_ia_json_cache_ecrire(string $cle, ?array $data, int $ttl): vo
         @mkdir(dirname($f), 0775, true);
     }
     @file_put_contents($f, json_encode(['expire' => time() + $ttl, 'data' => $data], JSON_UNESCAPED_UNICODE), LOCK_EX);
+    if (random_int(1, 100) === 1) {
+        assistant_ia_json_cache_gc();
+    }
 }
 
 /** Objet JSON contenu dans une réponse (avec ou sans bloc ```json). */

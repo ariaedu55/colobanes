@@ -69,7 +69,7 @@ if (!function_exists('marketplace_boutiques_produits_vignettes')) {
                 $out[$aid][] = [
                     'id' => $pid,
                     'nom' => trim((string) ($row['nom'] ?? 'Produit')),
-                    'image_url' => upload_image_url((string) ($row['image_principale'] ?? ''), 'md'),
+                    'image_url' => upload_image_url((string) ($row['image_principale'] ?? ''), 'sm'),
                     'href' => 'produit.php?id=' . $pid,
                 ];
             }
@@ -290,7 +290,12 @@ if (!function_exists('marketplace_boutique_logo_url')) {
         if ($logo_rel === '') {
             return '';
         }
-        return '/upload/' . str_replace('\\', '/', $logo_rel);
+        if (!function_exists('upload_image_url')) {
+            require_once __DIR__ . '/image_optimizer.php';
+        }
+        /* Les cartes affichent un logo de 36 à 96 px : servir la variante _sm
+           (l'original 1200–2000 px représentait plusieurs Mo sur la page boutiques). */
+        return upload_image_url($logo_rel, 'sm');
     }
 }
 

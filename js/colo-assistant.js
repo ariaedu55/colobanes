@@ -104,7 +104,6 @@
                 out += '<a class="ca-card" role="listitem" href="' + esc(safeUrl(p.url)) + '">'
                     + '<span class="ca-card__img"><img src="' + esc(p.image) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
                     + (p.ancien_prix ? '<span class="ca-card__badge">Promo</span>' : '')
-                    + (p.en_stock === false ? '<span class="ca-card__badge ca-card__badge--out">Rupture</span>' : '')
                     + '</span><span class="ca-card__body">'
                     + '<span class="ca-card__name">' + esc(p.nom) + '</span>'
                     + '<span class="ca-card__price">' + esc(price(p.prix))

@@ -387,6 +387,20 @@
   margin: 0;
 }
 
+.sa-btn-action--danger-solid {
+  background: var(--accent-promo);
+  border-color: var(--accent-promo);
+  color: #fff;
+}
+
+.sa-btn-action--danger-solid:hover {
+  background: #e85a2a;
+  border-color: #e85a2a;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.28);
+}
+
 @media (max-width: 899px) {
   .sa-btq-row__actions {
     justify-content: flex-start;

@@ -189,9 +189,9 @@ $seo_canonical = $base . boutique_url('produits.php', BOUTIQUE_SLUG);
     <?php include __DIR__ . '/../includes/partials/boutique_vitrine_header.php'; ?>
 
     <div class="produits-page-header">
-        <h1><i class="fas fa-box"></i>
+        <h2><i class="fas fa-box"></i>
             <?php echo !empty($recherche_actuelle) ? 'Résultats pour "' . htmlspecialchars($recherche_actuelle) . '"' : 'Tous nos produits'; ?>
-        </h1>
+        </h2>
         <p><?php echo $has_filters ? $total_produits . ' produit(s) trouvé(s)' : number_format((int) $total_produits, 0, ',', ' ') . ' produit' . ((int) $total_produits > 1 ? 's' : '') . ' dans la boutique'; ?>
         </p>
         <?php if ($has_filters): ?>
@@ -215,7 +215,7 @@ $seo_canonical = $base . boutique_url('produits.php', BOUTIQUE_SLUG);
     <div class="produits-container-wrapper">
         <section class="section00">
             <section class="produit_vedetes">
-                <div class="mp-grid" id="produits-container" style="padding: 0 12px;">
+                <div class="mp-grid" id="produits-container">
                     <?php if (empty($produits_tous)): ?>
                         <div style="text-align: center; padding: 40px; color: var(--gris-moyen); width: 100%; grid-column: 1/-1;">
                             <i class="fas fa-box-open" style="font-size: 48px; margin-bottom: 20px; opacity: 0.5;"></i>

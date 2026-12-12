@@ -120,6 +120,7 @@ function firebase_auth_set_user_session(array $user)
     $_SESSION['user_email'] = (string) ($user['email'] ?? '');
     $_SESSION['user_telephone'] = $user['telephone'];
     $_SESSION['user_statut'] = $user['statut'];
+    $_SESSION['user_revalidated_at'] = time();
     if (function_exists('auth_set_portal_cookie')) {
         auth_set_portal_cookie('client');
     }
@@ -157,7 +158,8 @@ function firebase_auth_set_admin_session(array $admin)
     $_SESSION['admin_role'] = normalize_admin_role($admin['role'] ?? 'admin');
     $_SESSION['admin_boutique_nom'] = trim((string) ($admin['boutique_nom'] ?? ''));
     $_SESSION['admin_boutique_slug'] = trim((string) ($admin['boutique_slug'] ?? ''));
-    unset($_SESSION['vendeur_collaborateur_id'], $_SESSION['vendeur_collaborateur_nom']);
+    $_SESSION['admin_revalidated_at'] = time();
+    unset($_SESSION['vendeur_collaborateur_id'], $_SESSION['vendeur_collaborateur_nom'], $_SESSION['vendeur_collaborateur_password_fp']);
     if (function_exists('auth_set_portal_cookie')) {
         $role = normalize_admin_role($admin['role'] ?? 'admin');
         auth_set_portal_cookie($role === 'vendeur' ? 'vendeur' : 'admin');

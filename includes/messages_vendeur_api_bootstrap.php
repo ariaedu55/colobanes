@@ -20,9 +20,54 @@ if (!function_exists('app_url')) {
  */
 function messages_vendeur_api_resolve_auth()
 {
-    if (!empty($_SESSION['admin_id']) && (int) $_SESSION['admin_id'] > 0) {
-        return ['role' => 'vendeur', 'id' => (int) $_SESSION['admin_id']];
+    global $db;
+
+    $admin_id = (int) ($_SESSION['admin_id'] ?? 0);
+    if ($admin_id > 0 && $db instanceof PDO) {
+        try {
+            $st = $db->prepare('SELECT id, statut, role, password FROM admin WHERE id = :id LIMIT 1');
+            $st->execute(['id' => $admin_id]);
+            $admin = $st->fetch(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('[messages_api] admin : ' . $e->getMessage());
+            return null;
+        }
+        if (!$admin || ($admin['statut'] ?? '') !== 'actif') {
+            return null;
+        }
+
+        $admin_fp = hash('sha256', (string) ($admin['password'] ?? ''));
+        if (!empty($_SESSION['admin_password_fp']) && !hash_equals((string) $_SESSION['admin_password_fp'], $admin_fp)) {
+            return null;
+        }
+        $_SESSION['admin_password_fp'] = $admin_fp;
+
+        $collab_id = (int) ($_SESSION['vendeur_collaborateur_id'] ?? 0);
+        if ($collab_id > 0) {
+            try {
+                $st = $db->prepare('SELECT statut, vendeur_admin_id, password FROM vendeur_comptes_acces WHERE id = :id LIMIT 1');
+                $st->execute(['id' => $collab_id]);
+                $collab = $st->fetch(PDO::FETCH_ASSOC);
+            } catch (Throwable $e) {
+                error_log('[messages_api] collaborateur : ' . $e->getMessage());
+                return null;
+            }
+            if (!$collab
+                || ($collab['statut'] ?? '') !== 'actif'
+                || (int) ($collab['vendeur_admin_id'] ?? 0) !== $admin_id) {
+                return null;
+            }
+            $collab_fp = hash('sha256', (string) ($collab['password'] ?? ''));
+            if (!empty($_SESSION['vendeur_collaborateur_password_fp'])
+                && !hash_equals((string) $_SESSION['vendeur_collaborateur_password_fp'], $collab_fp)) {
+                return null;
+            }
+            $_SESSION['vendeur_collaborateur_password_fp'] = $collab_fp;
+        }
+
+        return ['role' => 'vendeur', 'id' => $admin_id];
     }
+
     if (!empty($_SESSION['user_id']) && (int) $_SESSION['user_id'] > 0) {
         return ['role' => 'client', 'id' => (int) $_SESSION['user_id']];
     }

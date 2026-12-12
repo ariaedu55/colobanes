@@ -285,3 +285,7 @@
         gap: 10px;
     }
 }
+
+/* Carte « Ouvrez votre boutique » : navy uni, sans dégradé */
+.mp-shops .mp-shop--vendre { background: #0f1f3d; }
+.mp-shops .mp-shop__cover { background: color-mix(in srgb, var(--shop-color, #3564a6) 12%, #fff); }

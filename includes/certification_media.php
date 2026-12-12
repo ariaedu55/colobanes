@@ -161,6 +161,11 @@ if (!function_exists('certification_media_can_access')) {
                 return true;
             }
         }
+        /* Un collaborateur hérite de l'admin_id du titulaire : il ne doit pas
+           accéder aux pièces d'identité de ce dernier. */
+        if (!empty($_SESSION['vendeur_collaborateur_id'])) {
+            return false;
+        }
         $admin_id = (int) ($_SESSION['admin_id'] ?? 0);
         if ($admin_id > 0 && $admin_id === $owner_id) {
             return true;

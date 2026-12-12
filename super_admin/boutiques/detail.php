@@ -171,7 +171,7 @@ $csrf = super_admin_csrf_token();
                         </div>
                         <div class="sa-bd-metric" role="listitem">
                             <div class="sa-bd-metric__num"><?php echo $n_rup; ?></div>
-                            <div class="sa-bd-metric__label">Rupture</div>
+                            <div class="sa-bd-metric__label">Stock à 0</div>
                         </div>
                         <div class="sa-bd-metric" role="listitem">
                             <div class="sa-bd-metric__num"><?php echo $n_ina; ?></div>
@@ -185,7 +185,7 @@ $csrf = super_admin_csrf_token();
         <section class="sa-bd-produits" aria-labelledby="sa-bd-produits-title">
             <div class="sa-bd-produits__head">
                 <h2 id="sa-bd-produits-title"><i class="fas fa-images"></i> Produits publiés</h2>
-                <p><?php echo count($produits_boutique); ?> produit<?php echo count($produits_boutique) > 1 ? 's' : ''; ?> (actifs, rupture ou bloqués)</p>
+                <p><?php echo count($produits_boutique); ?> produit<?php echo count($produits_boutique) > 1 ? 's' : ''; ?> (actifs, stock à 0 ou bloqués)</p>
             </div>
 
             <?php if (!$moderation_ok): ?>

@@ -73,7 +73,6 @@ function pwa_write_square_icon($source, $size, $dest, $paddingRatio = 0.1)
     $srcWidth = imagesx($source);
     $srcHeight = imagesy($source);
     if ($srcWidth <= 0 || $srcHeight <= 0) {
-        imagedestroy($canvas);
         return false;
     }
 
@@ -99,7 +98,6 @@ function pwa_write_square_icon($source, $size, $dest, $paddingRatio = 0.1)
     );
 
     $ok = imagepng($canvas, $dest, 9);
-    imagedestroy($canvas);
 
     return $ok;
 }
@@ -124,7 +122,6 @@ $jobs = [
 foreach ($jobs as $job) {
     $dest = $iconsDir . '/' . $job['file'];
     if (!pwa_write_square_icon($image, (int) $job['size'], $dest, (float) $job['padding'])) {
-        imagedestroy($image);
         fwrite(STDERR, "Erreur : impossible d'enregistrer {$dest}.\n");
         exit(1);
     }
@@ -135,7 +132,6 @@ foreach ($jobs as $job) {
 // scripts/generate_site_icon.php (source image/logo-icone-colobanes.png).
 echo "favicon.ico non modifié — utilisez scripts/generate_site_icon.php.\n";
 
-imagedestroy($image);
 
 echo "Source : " . basename($source) . "\n";
 echo "Terminé. Les icônes PWA ont été générées dans /site-icons/.\n";

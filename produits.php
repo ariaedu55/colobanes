@@ -31,14 +31,24 @@ if (file_exists(__DIR__ . '/models/model_produits.php')) {
         $total_produits = count_all_produits_actifs();
     }
 }
+/* Sans recherche : cartes par rayon (titre + 4 produits), comme l'accueil */
+$mp_rayon_cards = [];
+if (!$has_filters) {
+    require_once __DIR__ . '/includes/home_rayon_cards.php';
+    $mp_rayon_cards = home_rayon_cards((int) ($catalogue_seed ?? 1), 12, 4);
+}
 /* Aucun résultat : l'IA traduit la phrase en produits du catalogue (« cadeau pour ma maman » → parfum, sac…) */
 $recherche_ia = null;
 if ($recherche_actuelle !== '' && empty($produits_tous)) {
-    try {
-        require_once __DIR__ . '/includes/assistant/assistant_recherche_ia.php';
-        $recherche_ia = assistant_recherche_ia($recherche_actuelle, $prix_min, $prix_max, $categorie_id);
-    } catch (Throwable $e) {
-        error_log('[recherche_ia] ' . $e->getMessage());
+    require_once __DIR__ . '/includes/api_rate_limit.php';
+    $ia_autorisee = api_rate_limit_check('produits_recherche_ia', 20, 60);
+    if ($ia_autorisee) {
+        try {
+            require_once __DIR__ . '/includes/assistant/assistant_recherche_ia.php';
+            $recherche_ia = assistant_recherche_ia($recherche_actuelle, $prix_min, $prix_max, $categorie_id);
+        } catch (Throwable $e) {
+            error_log('[recherche_ia] ' . $e->getMessage());
+        }
     }
     if (!empty($recherche_ia['produits'])) {
         $produits_tous = $recherche_ia['produits'];
@@ -70,9 +80,9 @@ if (file_exists(__DIR__ . '/controllers/controller_commerce_users.php')) {
 require_once __DIR__ . '/includes/site_url.php';
 require_once __DIR__ . '/includes/site_brand.php';
 $base = get_site_base_url();
-$seo_title = 'Catalogue produits — ' . SITE_BRAND_NAME . ' | Marketplace Sénégal';
-$seo_description = 'Parcourez le catalogue ' . SITE_BRAND_NAME . ' : produits de centaines de boutiques au Sénégal. Mode, maison, high-tech, alimentaire, artisanat. Achat en ligne, multi-vendeurs.';
-$seo_keywords = site_brand_seo_keywords_default() . ', catalogue produits, catalogue en ligne Sénégal';
+$seo_title = 'Catalogue produits — ' . SITE_BRAND_NAME . ' | Global Marketplace';
+$seo_description = 'Parcourez le catalogue ' . SITE_BRAND_NAME . ' : produits de centaines de boutiques, partout dans le monde. Mode, maison, high-tech, alimentaire, artisanat. Achat en ligne, multi-vendeurs.';
+$seo_keywords = site_brand_seo_keywords_default() . ', catalogue produits, catalogue en ligne';
 $seo_canonical = $base . '/produits.php';
 
 $return_url_list = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/produits.php';
@@ -95,6 +105,7 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
     <link rel="stylesheet" href="/css/a_style.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/product-cards.css<?php echo asset_version_query(); ?>">
     <link rel="stylesheet" href="/css/mp-category-page.css<?php echo asset_version_query(); ?>">
+    <link rel="stylesheet" href="/css/home-rayon-cards.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/home-rayon-cards.css'); ?>">
     <style>
         @keyframes produitsFadeIn {
             from {
@@ -162,7 +173,178 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
         .produits-container-wrapper {
             max-width: 1400px;
             margin: 0 auto;
+            padding-left: 16px;
+            padding-right: 16px;
+            box-sizing: border-box;
+        }
 
+        /* Charger plus : compteur + barre de progression + bouton pilule */
+        .pl-more {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin: 36px auto 8px;
+            max-width: 340px;
+            text-align: center;
+        }
+
+        .pl-more__count {
+            margin: 0;
+            font-size: 14px;
+            color: #667085;
+        }
+
+        .pl-more__count strong {
+            color: #101828;
+            font-weight: 700;
+        }
+
+        .pl-more__bar {
+            width: 100%;
+            max-width: 240px;
+            height: 4px;
+            border-radius: 999px;
+            background: #e4e7ec;
+            overflow: hidden;
+        }
+
+        .pl-more__bar span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--mk-orange, #f47920);
+            transition: width 0.4s ease;
+        }
+
+        .pl-more__btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 260px;
+            margin-top: 6px;
+            padding: 13px 28px;
+            border: 1.5px solid #0f1f3d;
+            border-radius: 999px;
+            background: #fff;
+            color: #0f1f3d;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+        }
+
+        .pl-more__btn:hover {
+            background: #0f1f3d;
+            color: #fff;
+        }
+
+        .pl-more__btn:active {
+            transform: scale(0.98);
+        }
+
+        .pl-more__btn:disabled {
+            cursor: wait;
+        }
+
+        .pl-more__spin,
+        .pl-more__btn.is-loading .pl-more__ico {
+            display: none;
+        }
+
+        .pl-more__btn.is-loading .pl-more__spin {
+            display: inline-block;
+        }
+
+        .pl-more.is-done .pl-more__count::after {
+            content: " — vous avez tout vu";
+        }
+
+        @media (max-width: 600px) {
+            .pl-more__btn {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        .pl-sr-only {
+            position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip: rect(0 0 0 0); white-space: nowrap;
+        }
+
+        .pl-head {
+            max-width: 1400px;
+            margin: 18px auto 4px;
+            padding: 0 16px;
+            box-sizing: border-box;
+        }
+
+        .pl-head__title {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            margin: 0;
+            font-size: clamp(18px, 2.2vw, 24px);
+            font-weight: 700;
+            color: var(--titres, #101828);
+        }
+
+        .pl-head__count,
+        .pl-section-title span {
+            font-size: 14px;
+            font-weight: 500;
+            color: #667085;
+        }
+
+        .pl-head .filtres-actifs span {
+            background: #eef2f8;
+            color: #344054;
+        }
+
+        .pl-section-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin: 28px 2px 14px;
+            font-size: clamp(17px, 2vw, 20px);
+            font-weight: 700;
+            color: var(--titres, #101828);
+        }
+
+        .produits-container-wrapper .mp-rayons {
+            margin-top: 20px;
+        }
+
+        /* Le catalogue suit exactement la largeur des cartes rayons */
+        html body .produits-container-wrapper section.section00 {
+            max-width: none !important;
+            margin: 0 0 60px !important;
+            padding: 0 !important;
+        }
+
+        html body .produits-container-wrapper section.produit_vedetes {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+
+        html body .pl-head .pl-head__title {
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        @media (min-width: 1400px) {
+            html body .pl-head {
+                max-width: min(calc(100% - 2 * var(--ls-gutter, 24px)), var(--ls-max, 1600px));
+            }
+        }
+
+        .produits-container-wrapper .pl-section-title {
+            width: auto;
+            justify-content: flex-start;
         }
 
         .btn-voir-plus {
@@ -369,16 +551,14 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
 <body>
     <?php include('nav_bar.php'); ?>
 
-    <div class="produits-page-header">
-        <h1><i class="fas fa-box"></i>
-            <?php echo !empty($recherche_actuelle) ? 'Résultats pour "' . htmlspecialchars($recherche_actuelle) . '"' : 'Tous nos produits'; ?>
+    <?php if ($has_filters): ?>
+    <div class="pl-head">
+        <h1 class="pl-head__title">
+            <?php echo !empty($recherche_actuelle) ? 'Résultats pour « ' . htmlspecialchars($recherche_actuelle) . ' »' : 'Produits'; ?>
+            <span class="pl-head__count"><?php echo (int) $total_produits; ?> produit<?php echo $total_produits > 1 ? 's' : ''; ?></span>
         </h1>
-        <p><?php echo $has_filters ? $total_produits . ' produit(s) trouvé(s)' : 'Découvrez notre sélection complète de produits naturels'; ?>
-        </p>
-        <?php if ($has_filters): ?>
+        <?php if ($prix_min !== null || $prix_max !== null): ?>
             <p class="filtres-actifs">
-                <?php if (!empty($recherche_actuelle)): ?><span><i class="fas fa-search"></i>
-                        <?php echo htmlspecialchars($recherche_actuelle); ?></span><?php endif; ?>
                 <?php if ($prix_min !== null): ?><span><i class="fas fa-coins"></i> Min
                         <?php echo number_format($prix_min, 0, ',', ' '); ?> FCFA</span><?php endif; ?>
                 <?php if ($prix_max !== null): ?><span><i class="fas fa-coins"></i> Max
@@ -386,6 +566,9 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
             </p>
         <?php endif; ?>
     </div>
+    <?php else: ?>
+    <h1 class="pl-sr-only">Tous nos produits</h1>
+    <?php endif; ?>
 
     <?php if ($recherche_ia):
         $bot_nom = (string) (assistant_config()['bot_name'] ?? 'Kennassy'); ?>
@@ -418,9 +601,17 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
         </div>
     <?php endif; ?>
     <div class="produits-container-wrapper">
+        <?php if (!empty($mp_rayon_cards)) {
+            $mp_rayons_heading = 'Nos rayons';
+            $mp_rayons_no_all_link = true;
+            require __DIR__ . '/includes/partials/home_rayon_cards.php';
+        } ?>
         <section class="section00">
             <section class="produit_vedetes">
-                <div class="mp-grid" id="produits-container" style="padding: 0 12px;">
+                <?php if (!$has_filters): ?>
+                    <h2 class="pl-section-title">Tout le catalogue <span><?php echo (int) $total_produits; ?> produits</span></h2>
+                <?php endif; ?>
+                <div class="mp-grid" id="produits-container">
                     <?php if (empty($produits_tous)): ?>
                         <div
                             style="text-align: center; padding: 40px; color: var(--gris-moyen); width: 100%; grid-column: 1/-1;">
@@ -438,18 +629,20 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
                 </div>
 
                 <?php if (!empty($produits_tous) && $total_produits > 20): ?>
-                    <div style="text-align:center;padding:8px 12px 24px;">
-                        <button type="button" class="btn-voir-plus" id="btn-voir-plus-produits">
-                            <i class="fas fa-chevron-down"></i> Voir plus
+                    <?php $pl_shown = min(20, count($produits_tous)); ?>
+                    <div class="pl-more" id="pl-more">
+                        <p class="pl-more__count" id="produits-count">
+                            <strong id="count-actuel"><?php echo (int) $pl_shown; ?></strong> sur <?php echo (int) $total_produits; ?> produits vus
+                        </p>
+                        <div class="pl-more__bar" aria-hidden="true">
+                            <span id="pl-more-fill" style="width: <?php echo round($pl_shown / max(1, $total_produits) * 100, 1); ?>%"></span>
+                        </div>
+                        <button type="button" class="pl-more__btn" id="btn-voir-plus-produits">
+                            <span class="pl-more__label">Afficher plus de produits</span>
+                            <i class="fa-solid fa-chevron-down pl-more__ico" aria-hidden="true"></i>
+                            <i class="fa-solid fa-circle-notch fa-spin pl-more__spin" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <div id="loading-indicator" style="display:none;text-align:center;padding:12px;">
-                        <i class="fas fa-spinner fa-spin" style="font-size:1.6rem;color:var(--couleur-dominante);"></i>
-                    </div>
-                    <p id="produits-count" class="produits-count">
-                        Affichés : <span id="count-actuel"><?php echo min(20, count($produits_tous)); ?></span> /
-                        <?php echo $total_produits; ?> produits
-                    </p>
                 <?php endif; ?>
             </section>
         </section>
@@ -465,7 +658,9 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
             let loading = false;
             const container = document.getElementById('produits-container');
             const btnVoirPlus = document.getElementById('btn-voir-plus-produits');
-            const loader = document.getElementById('loading-indicator');
+            const loader = null;
+            const fillEl = document.getElementById('pl-more-fill');
+            const moreBox = document.getElementById('pl-more');
             const countEl = document.getElementById('count-actuel');
             const userLoggedIn = <?php echo !empty($_SESSION['user_id']) ? 'true' : 'false'; ?>;
             const favoriIds = new Set(<?php
@@ -546,7 +741,7 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
 
         function buildCard(produit) {
             const article = document.createElement('article');
-            article.className = 'mp-card mp-card--loading-anim';
+            article.className = 'mp-card cfab-host mp-card--loading-anim';
             article.setAttribute('data-produit-id', produit.id);
             const starsHTML = buildStarsHTML(produit);
             let prixHTML = produit.has_promotion
@@ -566,12 +761,12 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
                         <div class="mp-card-img"><img src="${escapeHtml(produit.image_url_sm || produit.image_url || ('/upload/' + (produit.image_principale || 'produit1.jpg')))}"${produit.image_url_sm && produit.image_url && produit.image_url_sm !== produit.image_url ? ` srcset="${escapeHtml(produit.image_url_sm)} 400w, ${escapeHtml(produit.image_url)} 800w" sizes="(max-width: 768px) 33vw, 260px"` : ''} alt="${escapeHtml(produit.nom)}" loading="lazy" onerror="this.src='/image/produit1.jpg'"></div>
                         <div class="mp-card-body"><h3 class="mp-card-title">${escapeHtml(produit.nom)}</h3>${starsHTML}<div class="mp-card-price-row">${prixHTML}</div></div>
                     </a>
-                    <form method="POST" action="/add-to-panier.php" class="mp-card-cart">
+                    <form method="POST" action="/add-to-panier.php" class="cfab-form">
                         <input type="hidden" name="csrf_token" value="${escapeHtml(csrfToken)}">
                         <input type="hidden" name="produit_id" value="${produit.id}">
                         <input type="hidden" name="quantite" value="1">
                         <input type="hidden" name="return_url" value="${returnUrl}">
-                        <button type="submit" class="mp-card-btn"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Ajouter</button>
+                        <button type="submit" class="cfab" aria-label="Ajouter ${escapeHtml(produit.nom)} au panier" title="Ajouter au panier"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></button>
                     </form>`;
             return article;
         }
@@ -579,8 +774,7 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
         function charger() {
             if (loading || offsetActuel >= totalProduits) return;
             loading = true;
-            if (btnVoirPlus) btnVoirPlus.disabled = true;
-            if (loader) loader.style.display = 'block';
+            if (btnVoirPlus) { btnVoirPlus.disabled = true; btnVoirPlus.classList.add('is-loading'); }
 
             fetch(getApiUrl())
                 .then(r => r.json())
@@ -588,16 +782,18 @@ $card_partial = __DIR__ . '/includes/partials/home_mp_product_card.php';
                     if (data.success && data.produits.length > 0) {
                         data.produits.forEach(p => container.appendChild(buildCard(p)));
                         offsetActuel += data.produits.length;
-                        if (countEl) countEl.textContent = offsetActuel;
+                        if (countEl) countEl.textContent = Math.min(offsetActuel, totalProduits);
+                        if (fillEl) fillEl.style.width = Math.min(100, offsetActuel / totalProduits * 100) + '%';
                     }
                     if (offsetActuel >= totalProduits && btnVoirPlus) {
                         btnVoirPlus.style.display = 'none';
+                        if (moreBox) moreBox.classList.add('is-done');
                     }
                 })
                 .catch(() => { })
                 .finally(() => {
                     loading = false;
-                    if (loader) loader.style.display = 'none';
+                    if (btnVoirPlus) btnVoirPlus.classList.remove('is-loading');
                     if (btnVoirPlus && offsetActuel < totalProduits) {
                         btnVoirPlus.disabled = false;
                     }

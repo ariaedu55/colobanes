@@ -132,7 +132,7 @@ $seo_canonical = $base . boutique_url('promo.php', BOUTIQUE_SLUG);
     <?php include __DIR__ . '/../includes/partials/boutique_vitrine_header.php'; ?>
 
     <div class="page-header">
-        <h1><i class="fas fa-percent"></i> Promotions</h1>
+        <h2><i class="fas fa-percent"></i> Promotions</h2>
     </div>
 
     <?php if (isset($_GET['error'])): ?>

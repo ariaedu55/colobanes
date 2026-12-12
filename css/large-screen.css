@@ -1,0 +1,54 @@
+/*
+ * GRANDS ÉCRANS (≥ 1400 px) — le site s'élargit jusqu'à 1600 px, identique sur toutes les pages
+ * Les conteneurs centrés (1160–1400 px) prennent toute la largeur moins une marge latérale,
+ * comme les grandes places de marché. Leurs paddings internes restent inchangés.
+ * Les pages de texte (conditions, politique) gardent leur largeur de lecture.
+ * Chargé par nav_bar.php ; sélecteurs préfixés html body pour passer devant les feuilles chargées après (pied de page).
+ */
+:root {
+    --ls-gutter: clamp(20px, 1.6vw, 40px);
+    /* Largeur maximale unique pour toutes les pages : régulier d'une page à l'autre */
+    --ls-max: 1600px;
+}
+
+@media (min-width: 1400px) {
+    html body :is(
+        .mp-shell,
+        .mp-hero-slider-wrap,
+        .mp-popular-categories-inner,
+        .produits-container-wrapper,
+        .produit-detail-container,
+        .bq-wrap,
+        .lp-shell,
+        .dn-shell,
+        .geo-page-container,
+        .co-shell,
+        .ct-shell,
+        .sf__wrap,
+        .bv-header,
+        section.produit_vedete,
+        section.boutique-top-categories,
+        section.section00
+    ) {
+        max-width: min(calc(100% - 2 * var(--ls-gutter)), var(--ls-max)) !important;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+    }
+}
+
+/* Bannière d'accueil : suit la largeur de l'écran, hauteur jusqu'à 600 px (image entière, fond flou sur les côtés) */
+@media (min-width: 1400px) {
+    html body .mp-hero {
+        --mp-hero-width: var(--ls-max);
+        --mp-hero-gutter: var(--ls-gutter);
+        --mp-hero-max-h: min(calc((min(100vw, var(--ls-max)) - 2 * var(--ls-gutter)) * 0.4286), 560px);
+    }
+}
+
+/* Grilles à nombre de colonnes fixe : on ajoute des colonnes plutôt que d'étirer les cartes */
+@media (min-width: 1400px) {
+    html body .bq-grid {
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    }
+}

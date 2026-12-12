@@ -42,7 +42,7 @@ require_once __DIR__ . '/includes/site_brand.php';
 $base = get_site_base_url();
 $seo_title = 'Demande personnalisée — ' . SITE_BRAND_NAME . ' | Devis marketplace';
 $seo_description = 'Formulaire de demande personnalisée sur ' . SITE_BRAND_NAME . '. Décrivez votre besoin : nos vendeurs et l’équipe plateforme vous répondent.';
-$seo_keywords = site_brand_seo_keywords_default() . ', demande sur mesure, devis produits Sénégal';
+$seo_keywords = site_brand_seo_keywords_default() . ', demande sur mesure, devis produits';
 $seo_canonical = $base . '/commande-personnalisee.php';
 ?>
 <!DOCTYPE html>

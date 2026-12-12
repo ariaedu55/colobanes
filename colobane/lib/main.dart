@@ -159,6 +159,9 @@ class _WebViewScreenState extends State<WebViewScreen>
   InAppWebViewController? webViewController;
   String? _currentUrl;
   String? _deepLinkInitUrl;
+  /// Moment du passage en arrière-plan : au-delà de [_kRetourAccueilApres], on revient à l'accueil.
+  DateTime? _pausedAt;
+  static const Duration _kRetourAccueilApres = Duration(minutes: 30);
   bool _marketplaceEntryUrlReady = false;
   String _marketplaceEntryUrl = kMarketplaceBaseUrl;
   Timer? _loaderMaxTimer;
@@ -261,23 +264,32 @@ class _WebViewScreenState extends State<WebViewScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused) {
-      // Application en arrière-plan - sauvegarder l'URL
+      // Application en arrière-plan - mémoriser la page (en mémoire seulement)
+      _pausedAt = DateTime.now();
       _saveCurrentUrl();
     } else if (state == AppLifecycleState.resumed) {
-      // Application revenue au premier plan - restaurer l'URL si nécessaire
+      // Longue absence : retour à l'accueil ; sinon on reste sur la même page
+      final pausedAt = _pausedAt;
+      _pausedAt = null;
+      if (pausedAt != null &&
+          DateTime.now().difference(pausedAt) > _kRetourAccueilApres) {
+        _currentUrl = kMarketplaceBaseUrl;
+        webViewController?.loadUrl(
+          urlRequest: URLRequest(url: WebUri(kMarketplaceBaseUrl)),
+        );
+        return;
+      }
       _restoreUrlIfNeeded();
     }
   }
 
-  // Sauvegarder l'URL actuelle
+  // Mémoriser l'URL actuelle (pour un retour rapide au premier plan ; jamais gardée après fermeture de l'app)
   Future<void> _saveCurrentUrl() async {
     if (webViewController != null) {
       try {
         final currentUrl = await webViewController!.getUrl();
         if (currentUrl != null) {
           _currentUrl = currentUrl.toString();
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('last_webview_url', _currentUrl!);
         }
       } catch (e) {
         print('Erreur lors de la sauvegarde de l\'URL: $e');
@@ -306,36 +318,14 @@ class _WebViewScreenState extends State<WebViewScreen>
     }, onError: (_) {});
   }
 
-  // Charger l'URL sauvegardée (invalide l'ancien domaine Aria)
-  // Ne s'applique que si aucun deep link n'a été reçu au lancement
+  // Au lancement de l'app, on ouvre toujours l'accueil (sauf deep link ou notification).
+  // Les anciennes versions gardaient la dernière page (ex. la connexion) : on efface cette valeur.
   Future<void> _loadSavedUrl() async {
-    // Un deep link est prioritaire sur l'URL sauvegardée
-    if (_deepLinkInitUrl != null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedUrl = prefs.getString('last_webview_url');
-      if (savedUrl != null && savedUrl.isNotEmpty) {
-        if (savedUrl.contains('aria-edu.com') ||
-            savedUrl.contains('samapiece.it.com')) {
-          await prefs.remove('last_webview_url');
-          _currentUrl = null;
-        } else {
-          try {
-            final u = Uri.parse(savedUrl);
-            if (u.hasAuthority && _isMarketplaceHost(u.host)) {
-              _currentUrl = savedUrl;
-            } else {
-              await prefs.remove('last_webview_url');
-              _currentUrl = null;
-            }
-          } catch (_) {
-            await prefs.remove('last_webview_url');
-            _currentUrl = null;
-          }
-        }
-      }
+      await prefs.remove('last_webview_url');
     } catch (e) {
-      print('Erreur lors du chargement de l\'URL sauvegardée: $e');
+      print('Erreur lors du nettoyage de l\'URL sauvegardée: $e');
     }
   }
 

@@ -20,6 +20,7 @@ $form_prefill = [
     'message' => '',
     'audience' => 'client',
     'lien_url' => '',
+    'whatsapp' => '',
 ];
 
 $renvoyer_id = isset($_GET['renvoyer']) ? (int) $_GET['renvoyer'] : 0;
@@ -31,6 +32,7 @@ if ($renvoyer_id > 0) {
             'message' => (string) ($src['message'] ?? ''),
             'audience' => (string) ($src['audience'] ?? 'client'),
             'lien_url' => (string) ($src['lien_url'] ?? ''),
+            'whatsapp' => (string) ($src['whatsapp'] ?? ''),
         ];
         $form_open = true;
     }
@@ -49,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_annonce'])) {
         'message' => isset($_POST['message']) ? trim((string) $_POST['message']) : '',
         'audience' => isset($_POST['audience']) ? trim((string) $_POST['audience']) : 'client',
         'lien_url' => isset($_POST['lien_url']) ? trim((string) $_POST['lien_url']) : '',
+        'whatsapp' => isset($_POST['whatsapp']) ? trim((string) $_POST['whatsapp']) : '',
     ];
 }
 
@@ -147,6 +150,12 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
                                     <time datetime="<?php echo !empty($a['date_envoi']) ? htmlspecialchars(date('c', strtotime((string) $a['date_envoi'])), ENT_QUOTES, 'UTF-8') : ''; ?>">
                                         <?php echo htmlspecialchars($date_fmt, ENT_QUOTES, 'UTF-8'); ?>
                                     </time>
+                                    <?php if (annonce_a_whatsapp($a)): ?>
+                                    <span class="sa-annonces-row__wa" title="Les destinataires voient un bouton WhatsApp, pas le numéro">
+                                        <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                                        +<?php echo htmlspecialchars((string) $a['whatsapp'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </span>
+                                    <?php endif; ?>
                                     <span class="sa-annonces-row__push" title="Notifications push">
                                         <i class="fas fa-bell" aria-hidden="true"></i>
                                         <?php echo $push_ok; ?> / <?php echo $push_target; ?>
@@ -158,7 +167,8 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
                                     data-titre="<?php echo htmlspecialchars((string) ($a['titre'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                     data-message="<?php echo htmlspecialchars((string) ($a['message'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                     data-audience="<?php echo htmlspecialchars($aud, ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-lien="<?php echo htmlspecialchars((string) ($a['lien_url'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                                    data-lien="<?php echo htmlspecialchars((string) ($a['lien_url'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
+                                    data-whatsapp="<?php echo htmlspecialchars((string) ($a['whatsapp'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                                     <i class="fas fa-redo" aria-hidden="true"></i> Renvoyer
                                 </button>
                             </div>
@@ -233,6 +243,13 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
                                 placeholder="/user/annonces.php ou https://…"
                                 value="<?php echo htmlspecialchars($form_prefill['lien_url'], ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
+                        <div class="sa-annonces-field">
+                            <label for="annonce_whatsapp"><i class="fab fa-whatsapp sa-annonces-field__wa" aria-hidden="true"></i> Numéro WhatsApp <span class="sa-annonces-field__opt">(optionnel)</span></label>
+                            <input type="tel" id="annonce_whatsapp" name="whatsapp" maxlength="25" class="sa-annonces-input" inputmode="tel" autocomplete="off"
+                                placeholder="+221 77 123 45 67"
+                                value="<?php echo htmlspecialchars($form_prefill['whatsapp'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <p class="sa-annonces-field__hint">Pour être recontacté. Les destinataires verront un bouton « Contacter sur WhatsApp », jamais le numéro.</p>
+                        </div>
                     </div>
 
                     <div class="sa-genre-modal-form__footer sa-annonces-form__footer">
@@ -255,6 +272,7 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
         var messageEl = document.getElementById('annonce_message');
         var audienceEls = document.querySelectorAll('.sa-annonces-audience-pick input[type="radio"]');
         var lienEl = document.getElementById('annonce_lien');
+        var waEl = document.getElementById('annonce_whatsapp');
 
         function setAudienceChecked() {
             document.querySelectorAll('.sa-annonces-audience-pick').forEach(function (lab) {
@@ -267,6 +285,7 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
             if (titreEl) titreEl.value = data.titre || '';
             if (messageEl) messageEl.value = data.message || '';
             if (lienEl) lienEl.value = data.lien || '';
+            if (waEl) waEl.value = data.whatsapp ? '+' + String(data.whatsapp).replace(/^\+/, '') : '';
             var aud = data.audience === 'vendeur' ? 'vendeur' : 'client';
             audienceEls.forEach(function (rb) {
                 rb.checked = rb.value === aud;
@@ -307,7 +326,8 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
                     titre: btn.getAttribute('data-titre') || '',
                     message: btn.getAttribute('data-message') || '',
                     audience: btn.getAttribute('data-audience') || 'client',
-                    lien: btn.getAttribute('data-lien') || ''
+                    lien: btn.getAttribute('data-lien') || '',
+                    whatsapp: btn.getAttribute('data-whatsapp') || ''
                 });
             });
         });
@@ -317,7 +337,8 @@ $audience_pref = $form_prefill['audience'] === 'vendeur' ? 'vendeur' : 'client';
             titre: <?php echo json_encode($form_prefill['titre'], JSON_UNESCAPED_UNICODE); ?>,
             message: <?php echo json_encode($form_prefill['message'], JSON_UNESCAPED_UNICODE); ?>,
             audience: <?php echo json_encode($form_prefill['audience'], JSON_UNESCAPED_UNICODE); ?>,
-            lien: <?php echo json_encode($form_prefill['lien_url'], JSON_UNESCAPED_UNICODE); ?>
+            lien: <?php echo json_encode($form_prefill['lien_url'], JSON_UNESCAPED_UNICODE); ?>,
+            whatsapp: <?php echo json_encode($form_prefill['whatsapp'], JSON_UNESCAPED_UNICODE); ?>
         });
         <?php endif; ?>
     })();
